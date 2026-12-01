@@ -20,6 +20,39 @@ exports.handler=async(event)=>{
    if(!response.ok)throw Error('Ads audit unavailable');
    return response.json();
  };
- const [a,f,m,ads]=await Promise.allSettled([analytics(),archive(),evaluate(),adsAudit()]);return reply(200,{analytics:a.status==='fulfilled'?a.value:null,forecast:f.status==='fulfilled'?f.value:null,adsAudit:ads.status==='fulfilled'?ads.value:null,performance:m.status==='fulfilled'?m.value:null,updatedAt:new Date().toISOString()});
+ const liveAds=async()=>{
+   const customerId=(env.GOOGLE_ADS_CUSTOMER_ID||'').replaceAll('-','');
+   if(!/^\d{10}$/.test(customerId))return {status:'setup_required'};
+   const auth=new GoogleAuth({
+     credentials:JSON.parse(env.GOOGLE_ADS_CREDENTIALS_JSON||env.GA4_CREDENTIALS_JSON),
+     scopes:['https://www.googleapis.com/auth/adwords']
+   });
+   const client=await auth.getClient();
+   const url='https://googleads.googleapis.com/v26/customers/'+customerId+'/googleAds:search';
+   const search=async(query)=>{
+     const rows=[];
+     let pageToken;
+     do{
+       const {data}=await client.request({url,method:'POST',data:{query,pageToken},timeout:4000});
+       rows.push(...(data.results||[]));
+       pageToken=data.nextPageToken;
+     }while(pageToken);
+     return rows;
+   };
+   const [account,campaigns]=await Promise.all([
+     search('SELECT customer.currency_code FROM customer'),
+     search('SELECT campaign.id, campaign.name, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS')
+   ]);
+   const currency=account[0]?.customer?.currencyCode;
+   if(!currency)throw Error('Google Ads currency unavailable');
+   return {status:'connected',currency,campaigns:campaigns.map(({campaign,metrics})=>({
+     name:campaign.name,
+     cost:Number(metrics?.costMicros||0)/1e6,
+     impressions:Number(metrics?.impressions||0),
+     clicks:Number(metrics?.clicks||0),
+     conversions:Number(metrics?.conversions||0)
+   }))};
+ };
+ const [a,f,m,ads,live]=await Promise.allSettled([analytics(),archive(),evaluate(),adsAudit(),liveAds()]);return reply(200,{analytics:a.status==='fulfilled'?a.value:null,forecast:f.status==='fulfilled'?f.value:null,liveAds:live.status==='fulfilled'?live.value:{status:'unavailable'},adsAudit:ads.status==='fulfilled'?ads.value:null,performance:m.status==='fulfilled'?m.value:null,updatedAt:new Date().toISOString()});
  }catch{return reply(503,{error:'Dashboard service unavailable'})}
 };
