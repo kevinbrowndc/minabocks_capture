@@ -12,6 +12,24 @@
 const titles={overview:'Executive overview',analytics:'Website analytics',forecast:'Machine learning forecasts',performance:'Model performance',ads:'Google Ads',seo:'Search performance',health:'System health'};const descriptions={performance:'Finalized GA4 actuals compared with eligible prospective forecasts. Late forecasts are excluded.',ads:'Campaign performance from Google Ads, with the October audit for reference.',seo:'Organic Google search results from Search Console.'};const buttons=[...document.querySelectorAll('nav button')];function show(v){buttons.forEach(b=>b.setAttribute('aria-current',String(b.dataset.view===v)));document.getElementById('heading').textContent=titles[v];document.getElementById('overview').hidden=v!=='overview';document.getElementById('panels').hidden=!['overview','analytics','forecast'].includes(v);document.getElementById('analytics').hidden=!['overview','analytics'].includes(v);document.getElementById('forecast').hidden=!['overview','forecast'].includes(v);document.getElementById('panels').style.gridTemplateColumns=v==='overview'?'':'1fr';document.getElementById('health').hidden=!['overview','health'].includes(v);document.getElementById('other').hidden=!descriptions[v];document.getElementById('other-title').textContent=titles[v];document.getElementById('other-text').textContent=descriptions[v]||'';document.getElementById('performance-data').hidden=v!=='performance';document.getElementById('ads-data').hidden=v!=='ads';document.getElementById('seo-data').hidden=v!=='seo';document.getElementById('sidebar').classList.remove('open');document.querySelector('.menu').setAttribute('aria-expanded','false')}buttons.forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));document.querySelector('.menu').addEventListener('click',e=>{const open=document.getElementById('sidebar').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(open))});document.getElementById('range').addEventListener('change',e=>document.getElementById('chart-message').textContent='GA4 connection required · last '+e.target.value+' days');
 </script><script>
 let credential=null;const api='/.netlify/functions/hr-dashboard';const err=document.getElementById('login-error');const kpis=[...document.querySelectorAll('.kpi strong')];const health=[...document.querySelectorAll('.health-row .pending')];function setHealth(i,ok){health[i].textContent=ok?'Connected':'Unavailable';health[i].style.color=ok?'#11676a':'#795b18'}function clearData(){document.getElementById('seo-data').replaceChildren();document.getElementById('ads-data').replaceChildren();kpis.forEach(x=>x.textContent='—');document.querySelector('.empty-chart').innerHTML='<span>Data unavailable</span>';document.querySelectorAll('.forecast tbody td:last-child').forEach(x=>x.textContent='—')}
+function renderTopSearchTerms(panel,title,entries,format,appendText){
+ if(!entries?.length)return;
+ appendText(panel,'h3',title);
+ const chart=appendText(panel,'ul','');
+ chart.className='ads-term-chart';
+ const maxValue=entries[0].value||1;
+ for(const entry of entries){
+   const row=appendText(chart,'li','');
+   appendText(row,'span',entry.term).className='ads-term-label';
+   const track=appendText(row,'span','');
+   track.className='ads-term-track';
+   track.setAttribute('aria-hidden','true');
+   const bar=appendText(track,'span','');
+   bar.className='ads-term-bar';
+   bar.style.width=(entry.value/maxValue*100)+'%';
+   appendText(row,'span',format(entry.value)).className='ads-term-value';
+ }
+}
 function renderAds(audit,live){
  const panel=document.getElementById('ads-data');
  const appendText=(parent,tag,text)=>{
@@ -70,23 +88,7 @@ function renderAds(audit,live){
    termsTitle.style.marginTop='20px';
    appendText(panel,'p','Up to 25 searches that generated clicks, ranked by spend over the last 30 completed days.');
    if(live.searchTerms?.length){
-     if(live.topTerms?.length){
-       appendText(panel,'h3','Top five search terms by spend');
-       const chart=appendText(panel,'ul','');
-       chart.className='ads-term-chart';
-       const maxSpend=live.topTerms[0].cost||1;
-       for(const entry of live.topTerms){
-         const row=appendText(chart,'li','');
-         appendText(row,'span',entry.term).className='ads-term-label';
-         const track=appendText(row,'span','');
-         track.className='ads-term-track';
-         track.setAttribute('aria-hidden','true');
-         const bar=appendText(track,'span','');
-         bar.className='ads-term-bar';
-         bar.style.width=(entry.cost/maxSpend*100)+'%';
-         appendText(row,'span',formatMoney.format(entry.cost)).className='ads-term-value';
-       }
-     }
+     renderTopSearchTerms(panel,'Top five search terms by spend',live.topTerms?.map(({term,cost})=>({term,value:cost})),formatMoney.format,appendText);
      const termsScroll=document.createElement('div');
      termsScroll.style.overflowX='auto';
      panel.append(termsScroll);
@@ -169,6 +171,10 @@ function renderSearchPerformance(report){
  for(const [label,rows] of [['Top search terms',report.queries],['Top landing pages',report.pages]]){
    add(panel,'h2',label);
    if(!rows.length){add(panel,'p','No rows reported for this period.');continue}
+   if(label==='Top search terms'){
+     const topTerms=rows.slice(0,5).map(row=>({term:row.keys[0],value:row.clicks}));
+     renderTopSearchTerms(panel,'Top five search terms by organic clicks',topTerms,number.format,add);
+   }
    const container=document.createElement('div');
    container.style.cssText='overflow-x:auto;margin-bottom:20px';
    panel.append(container);
