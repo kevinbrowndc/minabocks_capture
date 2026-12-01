@@ -37,6 +37,30 @@ function renderAds(audit,live){
        appendText(row,'td',value);
      }
    }
+   const termsTitle=appendText(panel,'h2','Smart campaign search terms');
+   termsTitle.style.marginTop='20px';
+   appendText(panel,'p','Up to 25 searches that generated clicks, ranked by spend over the last 30 completed days.');
+   if(live.searchTerms?.length){
+     const termsScroll=document.createElement('div');
+     termsScroll.style.overflowX='auto';
+     panel.append(termsScroll);
+     const termsTable=document.createElement('table');
+     termsTable.className='forecast';
+     termsScroll.append(termsTable);
+     const termsHeader=termsTable.createTHead().insertRow();
+     for(const label of ['Search term','Campaign','Spend','Impressions','Clicks']){
+       appendText(termsHeader,'th',label).scope='col';
+     }
+     const termsBody=termsTable.createTBody();
+     for(const term of live.searchTerms){
+       const row=termsBody.insertRow();
+       for(const value of [term.term,term.campaign,formatMoney.format(term.cost),number.format(term.impressions),number.format(term.clicks)]){
+         appendText(row,'td',value);
+       }
+     }
+   }else{
+     appendText(panel,'p',live.searchTerms?'Google Ads reported no clicked search terms for this period.':'Smart campaign search terms are currently unavailable.');
+   }
  }else{
    appendText(panel,'p',live?.status==='setup_required'?'Live reporting is awaiting Google Ads account setup.':'Live Google Ads reporting is currently unavailable.');
  }
