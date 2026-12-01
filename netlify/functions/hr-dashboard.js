@@ -53,6 +53,39 @@ exports.handler=async(event)=>{
      conversions:Number(metrics?.conversions||0)
    }))};
  };
- const [a,f,m,ads,live]=await Promise.allSettled([analytics(),archive(),evaluate(),adsAudit(),liveAds()]);return reply(200,{analytics:a.status==='fulfilled'?a.value:null,forecast:f.status==='fulfilled'?f.value:null,liveAds:live.status==='fulfilled'?live.value:{status:'unavailable'},adsAudit:ads.status==='fulfilled'?ads.value:null,performance:m.status==='fulfilled'?m.value:null,updatedAt:new Date().toISOString()});
+ const searchPerformance=async()=>{
+   const auth=new GoogleAuth({
+     credentials:JSON.parse(env.GA4_CREDENTIALS_JSON),
+     scopes:['https://www.googleapis.com/auth/webmasters.readonly']
+   });
+   const client=await auth.getClient();
+   const base='https://www.googleapis.com/webmasters/v3/sites';
+   const {data}=await client.request({url:base,timeout:4000});
+   const sites=new Set((data.siteEntry||[]).filter(site=>site.permissionLevel!=='siteUnverifiedUser').map(site=>site.siteUrl));
+   const property=['sc-domain:hrinnovate.org','https://hrinnovate.org/','https://www.hrinnovate.org/'].find(site=>sites.has(site));
+   if(!property)return {status:'setup_required'};
+   const pacificToday=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const dateAt=offset=>new Date(Date.parse(pacificToday+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10);
+   const current={startDate:dateAt(32),endDate:dateAt(3)};
+   const previous={startDate:dateAt(62),endDate:dateAt(33)};
+   const query=async(range,options={})=>{
+     const response=await client.request({url:base+'/'+encodeURIComponent(property)+'/searchAnalytics/query',method:'POST',data:{...range,type:'web',dataState:'final',...options},timeout:4000});
+     return response.data.rows||[];
+   };
+   const brandFilter=operator=>[{filters:[{dimension:'query',operator,expression:'(?i)hr[ ._-]*innovate'}]}];
+   const [totals,prior,queries,pages,branded,nonBranded]=await Promise.all([
+     query(current),
+     query(previous),
+     query(current,{dimensions:['query'],rowLimit:10}),
+     query(current,{dimensions:['page'],rowLimit:10}),
+     query(current,{dimensionFilterGroups:brandFilter('includingRegex')}),
+     query(current,{dimensionFilterGroups:brandFilter('excludingRegex')})
+   ]);
+   return {status:'connected',property,current,previous,
+     totals:totals[0]||null,prior:prior[0]||null,queries,pages,
+     branded:branded[0]?.clicks||0,nonBranded:nonBranded[0]?.clicks||0
+   };
+ };
+ const [a,f,m,ads,live,seo]=await Promise.allSettled([analytics(),archive(),evaluate(),adsAudit(),liveAds(),searchPerformance()]);return reply(200,{analytics:a.status==='fulfilled'?a.value:null,forecast:f.status==='fulfilled'?f.value:null,searchPerformance:seo.status==='fulfilled'?seo.value:{status:'unavailable'},liveAds:live.status==='fulfilled'?live.value:{status:'unavailable'},adsAudit:ads.status==='fulfilled'?ads.value:null,performance:m.status==='fulfilled'?m.value:null,updatedAt:new Date().toISOString()});
  }catch{return reply(503,{error:'Dashboard service unavailable'})}
 };
