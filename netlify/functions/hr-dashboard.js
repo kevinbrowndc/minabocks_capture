@@ -39,13 +39,20 @@ exports.handler=async(event)=>{
      }while(pageToken);
      return rows;
    };
-   const [account,campaigns]=await Promise.all([
+   const [account,campaigns,searchTerms]=await Promise.all([
      search('SELECT customer.currency_code FROM customer'),
-     search('SELECT campaign.id, campaign.name, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS')
+     search('SELECT campaign.id, campaign.name, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date DURING LAST_30_DAYS'),
+     search('SELECT campaign.name, smart_campaign_search_term_view.search_term, metrics.cost_micros, metrics.impressions, metrics.clicks FROM smart_campaign_search_term_view WHERE segments.date DURING LAST_30_DAYS AND metrics.clicks > 0 ORDER BY metrics.cost_micros DESC, metrics.clicks DESC LIMIT 25').catch(()=>null)
    ]);
    const currency=account[0]?.customer?.currencyCode;
    if(!currency)throw Error('Google Ads currency unavailable');
-   return {status:'connected',currency,campaigns:campaigns.map(({campaign,metrics})=>({
+   return {status:'connected',currency,searchTerms:searchTerms?.map(row=>({
+     term:row.smartCampaignSearchTermView.searchTerm,
+     campaign:row.campaign.name,
+     cost:Number(row.metrics?.costMicros||0)/1e6,
+     impressions:Number(row.metrics?.impressions||0),
+     clicks:Number(row.metrics?.clicks||0)
+   }))??null,campaigns:campaigns.map(({campaign,metrics})=>({
      name:campaign.name,
      cost:Number(metrics?.costMicros||0)/1e6,
      impressions:Number(metrics?.impressions||0),
