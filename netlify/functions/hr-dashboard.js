@@ -50,7 +50,18 @@ exports.handler=async(event)=>{
      const term=row.smartCampaignSearchTermView.searchTerm;
      return /\bhr[ ._-]*innovate\b/i.test(term)?sum+Number(row.metrics?.costMicros||0):sum;
    },0);
-   return {status:'connected',currency,brandedSearchSpend:brandedSearchCost==null?null:brandedSearchCost/1e6,searchTerms:searchTerms?.filter(row=>Number(row.metrics?.clicks)>0).slice(0,25).map(row=>({
+   const termSpend=new Map();
+   for(const row of searchTerms||[]){
+     const term=row.smartCampaignSearchTermView.searchTerm;
+     if(Number(row.metrics?.clicks)>0){
+       termSpend.set(term,(termSpend.get(term)||0)+Number(row.metrics?.costMicros||0));
+     }
+   }
+   const topTerms=[...termSpend]
+     .sort(([termA,spendA],[termB,spendB])=>spendB-spendA||termA.localeCompare(termB))
+     .slice(0,5)
+     .map(([term,micros])=>({term,cost:micros/1e6}));
+   return {status:'connected',currency,topTerms,brandedSearchSpend:brandedSearchCost==null?null:brandedSearchCost/1e6,searchTerms:searchTerms?.filter(row=>Number(row.metrics?.clicks)>0).slice(0,25).map(row=>({
      term:row.smartCampaignSearchTermView.searchTerm,
      campaign:row.campaign.name,
      cost:Number(row.metrics?.costMicros||0)/1e6,
