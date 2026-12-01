@@ -18,6 +18,28 @@ function renderAds(audit,live){
  if(live?.status==='connected'){
    const formatMoney=new Intl.NumberFormat('en-GB',{style:'currency',currency:live.currency});
    const number=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
+   const totals=live.campaigns.reduce((total,campaign)=>({
+     cost:total.cost+campaign.cost,
+     clicks:total.clicks+campaign.clicks,
+     conversions:total.conversions+campaign.conversions
+   }),{cost:0,clicks:0,conversions:0});
+   const stats=document.createElement('div');
+   stats.className='kpis';
+   stats.style.marginBottom='16px';
+   panel.append(stats);
+   for(const [label,value,detail] of [
+     ['Account spend',formatMoney.format(totals.cost)],
+     ['Account clicks',number.format(totals.clicks)],
+     ['Branded search spend',live.brandedSearchSpend==null?'Unavailable':formatMoney.format(live.brandedSearchSpend),'Reported Smart campaign search terms'],
+     ['Reported conversions',number.format(totals.conversions)]
+   ]){
+     const card=document.createElement('div');
+     card.className='card kpi';
+     appendText(card,'p',label);
+     appendText(card,'strong',value);
+     if(detail)appendText(card,'p',detail);
+     stats.append(card);
+   }
    const scroll=document.createElement('div');
    scroll.style.overflowX='auto';
    panel.append(scroll);
@@ -65,18 +87,8 @@ function renderAds(audit,live){
    appendText(panel,'p',live?.status==='setup_required'?'Live reporting is awaiting Google Ads account setup.':'Live Google Ads reporting is currently unavailable.');
  }
  if(!audit){appendText(panel,'p','Google Ads audit data is currently unavailable.');return}
- const period=appendText(panel,'h2',audit.period);
+ const period=appendText(panel,'h2','Historical audit · '+audit.period);
  period.style.marginTop='16px';
- const stats=document.createElement('div');
- stats.className='kpis';
- panel.append(stats);
- for(const [label,value] of audit.metrics){
-   const card=document.createElement('div');
-   card.className='card kpi';
-   appendText(card,'p',label);
-   appendText(card,'strong',value);
-   stats.append(card);
- }
  const notes=appendText(panel,'ul','');
  for(const note of audit.notes)appendText(notes,'li',note);
  appendText(panel,'h2','Smart campaign click spike');
