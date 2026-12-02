@@ -108,6 +108,7 @@ exports.handler=async(event)=>{
      branded:branded[0]?.clicks||0,nonBranded:nonBranded[0]?.clicks||0
    };
  };
- const [a,f,m,ads,live,seo]=await Promise.allSettled([analytics(),archive(),evaluate(),adsAudit(),liveAds(),searchPerformance()]);return reply(200,{analytics:a.status==='fulfilled'?a.value:null,forecast:f.status==='fulfilled'?f.value:null,searchPerformance:seo.status==='fulfilled'?seo.value:{status:'unavailable'},liveAds:live.status==='fulfilled'?live.value:{status:'unavailable'},adsAudit:ads.status==='fulfilled'?ads.value:null,performance:m.status==='fulfilled'?m.value:null,updatedAt:new Date().toISOString()});
+ const websiteHealth=async()=>{const r=await fetch('https://api.github.com/repos/'+env.FORECAST_ARCHIVE_REPO+'/contents/data/website-health.json',{headers:{Authorization:'Bearer '+env.FORECAST_ARCHIVE_TOKEN,Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error('Website health unavailable');const d=await r.json();return {records:d.records.map(({message_id,...row})=>row)};};
+ const [a,f,m,ads,live,seo,wh]=await Promise.allSettled([analytics(),archive(),evaluate(),adsAudit(),liveAds(),searchPerformance(),websiteHealth()]);return reply(200,{websiteHealth:wh.status==='fulfilled'?wh.value:null,analytics:a.status==='fulfilled'?a.value:null,forecast:f.status==='fulfilled'?f.value:null,searchPerformance:seo.status==='fulfilled'?seo.value:{status:'unavailable'},liveAds:live.status==='fulfilled'?live.value:{status:'unavailable'},adsAudit:ads.status==='fulfilled'?ads.value:null,performance:m.status==='fulfilled'?m.value:null,updatedAt:new Date().toISOString()});
  }catch{return reply(503,{error:'Dashboard service unavailable'})}
 };
