@@ -26,32 +26,39 @@ function maskedSource(image, makeCanvas) {
 function outline(c,points){
   c.beginPath();for(let i=0;i<points.length;i++){const [x,y]=points[i];i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();
 }
-function patch(c,surface,poly,A,B,P,Q,stretch=true) {
-  const oldD=Math.hypot(B[0]-A[0],B[1]-A[1]),newD=Math.hypot(Q[0]-P[0],Q[1]-P[1]);
-  if(oldD<1||newD<1)return;
-  c.save();c.translate(P[0],P[1]);c.rotate(Math.atan2(Q[1]-P[1],Q[0]-P[0]));
-  c.scale(stretch?newD/oldD:1,1);c.rotate(-Math.atan2(B[1]-A[1],B[0]-A[0]));c.translate(-A[0],-A[1]);
-  outline(c,poly);c.clip();c.drawImage(surface,0,0);c.restore();
-}
-const far={
-  hip:[815,358],knee:[766,457],ankle:[717,552],
-  thigh:[[780,338],[841,354],[844,392],[806,447],[775,483],[735,466],[744,432],[761,397]],
-  shin:[[738,439],[786,449],[774,480],[740,522],[740,553],[692,577],[683,558],[700,526],[719,490]],
-  shoe:[[682,554],[703,545],[735,544],[744,568],[761,582],[778,584],[780,601],[753,615],[700,601],[675,581]],
-};
-const near={
-  hip:[835,355],knee:[875,454],ankle:[922,554],
-  thigh:[[801,337],[867,330],[903,387],[903,435],[919,475],[857,491],[825,445],[799,394]],
-  shin:[[849,431],[918,444],[928,499],[954,540],[951,566],[904,588],[887,567],[878,537],[858,489]],
-  shoe:[[895,553],[942,540],[969,551],[1008,552],[1018,575],[995,593],[944,609],[913,616],[893,594]],
-};
-const torso=[[650,0],[1045,0],[1045,330],[923,330],[900,328],[886,352],[860,362],[836,362],[816,361],[804,348],[780,337],[761,366],[705,366],[705,306],[650,306]];
+// Use the upright reference sneaker, whose heel and toe share a flat sole.
+// All rotations below happen around a contact point on that sole.
+const flatShoe=[[297,578],[309,568],[324,566],[339,569],[351,580],[383,589],[394,597],[398,612],[390,621],[316,623],[299,616],[295,604]];
+const shirtCore=[[650,0],[1045,0],[1045,134],[874,134],[894,191],[892,224],[883,253],[888,325],[872,347],[810,348],[780,340],[786,276],[792,232],[797,194],[789,181],[804,140],[650,132]];
+const farArm=[[857,168],[880,184],[895,220],[911,226],[925,245],[944,266],[962,278],[978,287],[989,303],[984,329],[966,334],[951,318],[938,305],[904,290],[879,278],[863,256],[847,210]];
+const nearArm=[[792,147],[816,140],[839,156],[842,179],[822,196],[809,214],[798,238],[788,259],[774,277],[771,304],[762,328],[758,349],[750,364],[730,380],[719,378],[716,367],[720,351],[728,331],[739,299],[746,262],[746,246],[752,230],[760,209],[770,188],[777,168]];
+const stanceFraction=.62,strideHalf=90;
 const stepPhase=(phase,offset)=>{
-  const t=((phase+offset)%1+1)%1, stance=.62;
-  if(t<stance) return {x:94-188*t/stance, lift:0};
-  const k=(t-stance)/(1-stance);
-  return {x:-94+188*ease(k),lift:31*Math.sin(k*Math.PI)**1.25};
+  const t=((phase+offset)%1+1)%1;
+  if(t<stanceFraction){
+    const u=t/stanceFraction;
+    // Brief heel contact, a long flat stance, then a small toe-off roll.
+    const strike=u<.13?-.045*(1-ease(u/.13)):0;
+    const release=u>.82?.14*ease((u-.82)/.18):0;
+    return {x:strideHalf*(1-2*u),lift:0,roll:strike+release,pivot:strike<0?306:release>0?385:344};
+  }
+  const k=(t-stanceFraction)/(1-stanceFraction);
+  return {x:strideHalf*(2*ease(k)-1),lift:32*Math.sin(k*Math.PI)**1.6,roll:.14*(1-k)-.045*k,pivot:k<.5?385:306};
 };
+function shoeGround(step,cx,ground){
+  const o=[cx+step.x+(step.pivot-344),ground-step.lift];
+  const a=step.roll,cos=Math.cos(a),sin=Math.sin(a);
+  const dx=318-step.pivot,dy=580-615; // source ankle relative to the sole
+  return {origin:o,ankle:[o[0]+dx*cos-dy*sin,o[1]+dx*sin+dy*cos]};
+}
+function paintShoe(c,ink,step,origin){
+  c.save();c.translate(...origin);c.rotate(step.roll);c.translate(-step.pivot,-615);
+  outline(c,flatShoe);c.clip();c.drawImage(ink,0,0);c.restore();
+}
+function paintArm(c,ink,shape,sx,sy,theta){
+  c.save();c.translate(sx,sy);c.rotate(theta);c.translate(-sx,-sy);
+  outline(c,shape);c.clip();c.drawImage(ink,0,0);c.restore();
+}
 const kneeAt=(hip,ankle,bend=1)=>{
   const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],dist=Math.max(1,Math.hypot(dx,dy));
   const first=107,second=113,along=(dist*dist+first*first-second*second)/(2*dist);
@@ -80,22 +87,24 @@ function paintPants(c,ink,hip,knee,foot,farLeg){
   c.beginPath();c.moveTo(ar[0]-7,ar[1]);c.quadraticCurveTo(br[0]-7,br[1],cr[0]-5,cr[1]-1);c.stroke();
 }
 function walkingFigure(c,ink,x,y,height,facing,phase){
-  c.save();c.translate(x,y);const scale=height/584;c.scale(scale*facing,scale);c.translate(-831,-608);
-  const bob=4*Math.cos(phase*Math.PI*4);
-  for(const [leg,timing,ground,shade] of [[far,.5,563,.88],[near,0,553,1]]) {
-    const step=stepPhase(phase,timing),hip=[leg.hip[0],leg.hip[1]+bob],foot=[831+step.x,ground-step.lift];
-    const knee=kneeAt(hip,foot,1);
-    c.save();c.filter=shade===1?'none':'brightness(0.88)';
-    paintPants(c,ink,hip,knee,foot,leg===far);
-    const toe=[foot[0]+80,foot[1]+(step.lift>1?-step.lift*.33:0)];
-    const sourceToe=leg===near?[998,563]:[766,581];
-    patch(c,ink,leg.shoe,leg.ankle,sourceToe,foot,toe,false);
+  c.save();c.translate(x,y);const scale=height/584;c.scale(scale*facing,scale);c.translate(-830,-614);
+  const bob=-3-3*Math.cos(phase*Math.PI*4),counter=Math.cos(phase*Math.PI*2);
+  for(const [offset,base,footLine,hipBase] of [[.5,835,603,809],[0,849,614,835]]) {
+    const step=stepPhase(phase,offset),hip=[hipBase,353+bob];
+    const shoe=shoeGround(step,base,footLine);
+    const knee=kneeAt(hip,shoe.ankle,1);
+    c.save();if(offset)c.filter='brightness(0.86)';
+    paintPants(c,ink,hip,knee,shoe.ankle,!!offset);
+    paintShoe(c,ink,step,shoe.origin);
     c.restore();
   }
   c.translate(0,bob);
+  paintArm(c,ink,farArm,864,161,.24-.23*counter);
   c.save();outline(c,[[779,322],[883,322],[890,359],[884,377],[857,383],[832,374],[803,379],[784,363]]);
   c.clip();c.drawImage(ink,0,0);c.restore();
-  c.save();outline(c,torso);c.clip();c.drawImage(ink,0,0);c.restore();c.restore();
+  c.save();outline(c,shirtCore);c.clip();c.drawImage(ink,0,0);c.restore();
+  paintArm(c,ink,nearArm,808,160,-.25+.23*counter);
+  c.restore();
 }
 function restingFigure(c,ink,x,y,height,facing){
   c.save();c.translate(x,y);c.scale(facing,1);
@@ -132,7 +141,9 @@ function scene(canvas,ink){
       if(dist<1){pause=.34+Math.random()*.4;target();}
       else{
         const speed=clamp(size*.37,34,88),step=Math.min(dist,dt*speed);
-        x+=dx/dist*step;y+=dy/dist*step;phase=(phase+step/(size*.54))%1;
+        x+=dx/dist*step;y+=dy/dist*step;const paintedStep=Math.max(Math.abs(dx/dist*step),step*.46);
+        const cycleTravel=size*(2*strideHalf)/(584*stanceFraction);
+        phase=(phase+paintedStep/cycleTravel)%1;
         if(Math.abs(dx)>Math.max(6,Math.abs(dy)*.12))facing=dx<0?-1:1;
         moving=true;
       }
