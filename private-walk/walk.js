@@ -43,7 +43,7 @@ const stepPhase=(phase,offset)=>{
     return {x:strideHalf*(1-2*u),lift:0,roll:strike+release,pivot:strike<0?306:release>0?385:344};
   }
   const k=(t-stanceFraction)/(1-stanceFraction);
-  return {x:strideHalf*(2*ease(k)-1),lift:32*Math.sin(k*Math.PI)**1.6,roll:.14*(1-k)-.045*k,pivot:k<.5?385:306};
+  return {x:strideHalf*(2*ease(k)-1),lift:44*Math.sin(k*Math.PI)**1.45,roll:.14*(1-k)-.045*k,pivot:k<.5?385:306};
 };
 function shoeGround(step,cx,ground){
   const o=[cx+step.x+(step.pivot-344),ground-step.lift];
@@ -59,10 +59,10 @@ function paintArm(c,ink,shape,sx,sy,theta){
   c.save();c.translate(sx,sy);c.rotate(theta);c.translate(-sx,-sy);
   outline(c,shape);c.clip();c.drawImage(ink,0,0);c.restore();
 }
-const kneeAt=(hip,ankle,bend=1)=>{
+const kneeAt=(hip,ankle,isFar)=>{
   const dx=ankle[0]-hip[0],dy=ankle[1]-hip[1],dist=Math.max(1,Math.hypot(dx,dy));
-  const first=107,second=113,along=(dist*dist+first*first-second*second)/(2*dist);
-  const bendSize=Math.sqrt(Math.max(0,first*first-along*along))*bend;
+  const first=isFar?112:116,second=isFar?116:122,along=(dist*dist+first*first-second*second)/(2*dist);
+  const bendSize=Math.sqrt(Math.max(0,first*first-along*along));
   return [hip[0]+dx*along/dist+dy*bendSize/dist, hip[1]+dy*along/dist-dx*bendSize/dist];
 };
 function paintPants(c,ink,hip,knee,foot,farLeg){
@@ -76,23 +76,37 @@ function paintPants(c,ink,hip,knee,foot,farLeg){
   const g=c.createLinearGradient(knee[0]-35,knee[1]-5,knee[0]+35,knee[1]+4);
   (farLeg?['#1c2029','#303542','#4c4f55','#242936']:['#252936','#343d4c','#585c64','#262e3d'])
     .forEach((color,i)=>g.addColorStop([0,.32,.69,1][i],color));
-  c.beginPath();c.moveTo(...al);
-  c.quadraticCurveTo(bl[0]-1,bl[1],(bl[0]+cl[0])/2,(bl[1]+cl[1])/2);
+  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  // Draw a thigh and a shin with a small round at the actual knee, rather
+  // than bending the whole trouser silhouette like a flexible tube.
+  c.beginPath();c.moveTo(...al);c.lineTo(...lerp(al,bl,.84));
+  c.quadraticCurveTo(...bl,...lerp(bl,cl,.14));
   c.lineTo(...cl);c.quadraticCurveTo(foot[0],foot[1]+7,...cr);
-  c.lineTo((br[0]+cr[0])/2,(br[1]+cr[1])/2);c.quadraticCurveTo(br[0]+3,br[1],...ar);
+  c.lineTo(...lerp(cr,br,.86));c.quadraticCurveTo(...br,...lerp(br,ar,.16));c.lineTo(...ar);
   c.closePath();c.fillStyle=g;c.fill();
   c.save();c.clip();c.globalAlpha=.31;
-  c.drawImage(ink,885,480,21,43,Math.min(hip[0],foot[0],knee[0])-30,hip[1],Math.max(hip[0],knee[0],foot[0])-Math.min(hip[0],knee[0],foot[0])+60,foot[1]-hip[1]+9);c.restore();
+  c.drawImage(ink,885,480,21,43,Math.min(hip[0],foot[0],knee[0])-30,hip[1],Math.max(hip[0],knee[0],foot[0])-Math.min(hip[0],knee[0],foot[0])+60,foot[1]-hip[1]+9);
+  c.globalAlpha=1;
+  const upper=[knee[0]-hip[0],knee[1]-hip[1]],lower=[foot[0]-knee[0],foot[1]-knee[1]];
+  const bend=Math.abs(upper[0]*lower[1]-upper[1]*lower[0])/(Math.hypot(...upper)*Math.hypot(...lower)||1);
+  if(bend>.14){
+    // A small denim fold follows the joint in the swing, reinforcing the hinge.
+    for(const [y,thick,alpha] of [[-6,2.3,.38],[2,1.5,.23],[8,1.1,.13]]){
+      c.strokeStyle='rgba(23,26,33,'+alpha*bend+')';c.lineWidth=thick;c.beginPath();
+      c.moveTo(knee[0]-14,knee[1]+y);c.quadraticCurveTo(knee[0]-4,knee[1]+y+6,knee[0]+12,knee[1]+y+2);c.stroke();
+    }
+  }
+  c.restore();
   c.strokeStyle=farLeg?'#9e816530':'#b194704f';c.lineWidth=2.6;
   c.beginPath();c.moveTo(ar[0]-7,ar[1]);c.quadraticCurveTo(br[0]-7,br[1],cr[0]-5,cr[1]-1);c.stroke();
 }
 function walkingFigure(c,ink,x,y,height,facing,phase){
   c.save();c.translate(x,y);const scale=height/584;c.scale(scale*facing,scale);c.translate(-830,-614);
-  const bob=-3-3*Math.cos(phase*Math.PI*4),counter=Math.cos(phase*Math.PI*2);
+  const bob=-8+5*Math.cos(phase*Math.PI*4),counter=Math.cos(phase*Math.PI*2);
   for(const [offset,base,footLine,hipBase] of [[.5,835,603,809],[0,849,614,835]]) {
     const step=stepPhase(phase,offset),hip=[hipBase,353+bob];
     const shoe=shoeGround(step,base,footLine);
-    const knee=kneeAt(hip,shoe.ankle,1);
+    const knee=kneeAt(hip,shoe.ankle,!!offset);
     c.save();if(offset)c.filter='brightness(0.86)';
     paintPants(c,ink,hip,knee,shoe.ankle,!!offset);
     paintShoe(c,ink,step,shoe.origin);
