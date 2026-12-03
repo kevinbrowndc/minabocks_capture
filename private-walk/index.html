@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light;background:#f6ebd6;color:#4b3c2e;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}form{position:relative;width:min(400px,calc(100% - 40px));padding:24px;border:1px solid #cbb69e;border-radius:10px;background:#fbf0df}h1{font-size:1.15rem;margin:0 0 12px}p{font-size:.9rem;margin:0 0 13px}input,button{font:inherit}input{width:100%;background:#fff9f0;margin:5px 0 12px;padding:9px;border:1px solid #b6a086;border-radius:6px}button{background:#4b3c2e;color:#fff9f0;border:0;border-radius:6px;padding:7px 13px}canvas:active{cursor:grabbing}canvas:focus-visible{outline:2px solid #9c7a5e;outline-offset:-4px}form[hidden],canvas[hidden]{display:none}#status{margin:10px 0 0}[role=status]:empty{display:none}
 </style>
-<script src="./turn.js?v=1" defer></script>
+<script src="./turn.js?v=2" defer></script>
 </head><body>
 <canvas hidden tabindex="0" aria-label="Kevin standing on a cream canvas. Swipe, scroll, or press the arrow keys to rotate."></canvas>
 <form hidden><h1>Private 360° viewer</h1><p>Open your private link to see the viewer, or enter its access code.</p><label for="key">Access code</label><input id="key" type="password" autocomplete="off" spellcheck="false" required><button type="submit">Open</button><p id="status" role="status"></p></form>

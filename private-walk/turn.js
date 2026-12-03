@@ -122,7 +122,7 @@ function decodeKey(value){
 }
 async function openSprite(value){
   const bytes=decodeKey(value),key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
-  const res=await fetch('./turn.enc',{referrerPolicy:'no-referrer'});
+  const res=await fetch('./turn-smile.enc',{referrerPolicy:'no-referrer'});
   if(!res.ok)throw Error('Asset unavailable.');
   const packed=new Uint8Array(await res.arrayBuffer());
   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
