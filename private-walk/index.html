@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Private walk</title>
+<style>
+:root{color-scheme:light;background:#f6ebd6;color:#4b3c2e;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}form{position:relative;width:min(400px,calc(100% - 40px));padding:24px;border:1px solid #cbb69e;border-radius:10px;background:#fbf0df}h1{font-size:1.15rem;margin:0 0 12px}p{font-size:.9rem;margin:0 0 13px}input,button{font:inherit}input{width:100%;background:#fff9f0;margin:5px 0 12px;padding:9px;border:1px solid #b6a086;border-radius:6px}button{background:#4b3c2e;color:#fff9f0;border:0;border-radius:6px;padding:7px 13px}form[hidden],canvas[hidden]{display:none}#status{margin:10px 0 0}[role=status]:empty{display:none}
+</style>
+<script src="./walk.js" defer></script>
+</head><body>
+<canvas hidden aria-label="Kevin walking on an empty cream canvas"></canvas>
+<form hidden><h1>Private walk</h1><p>Open your private link to see the animation, or enter its access code.</p><label for="key">Access code</label><input id="key" type="password" autocomplete="off" spellcheck="false" required><button type="submit">Open</button><p id="status" role="status"></p></form>
+</body></html>
