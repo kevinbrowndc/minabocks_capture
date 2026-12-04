@@ -35,7 +35,14 @@ function artFrames(img,makeCanvas){
     }
     if(right-left<40||bottom-top<140)throw Error('Turnaround frame missing.');
     const gx=Math.max(0,left-14),gy=Math.max(0,top-4),boxW=Math.min(w,right+15)-gx,boxH=Math.min(h,bottom+6)-gy;
-    const full=makeCanvas(w,h);full.getContext('2d').putImageData(pix,0,0);
+    const full=makeCanvas(w,h);
+    for(let yy=Math.max(0,shoeBottom-9);yy<=bottom;yy++)for(let xx=left;xx<=right;xx++){
+      const k=(yy*w+xx)*4;
+      if(d[k]>150&&d[k+1]>125&&d[k+2]>95&&d[k]-d[k+2]>16){
+        d[k+3]=Math.round(d[k+3]*(1-clamp((d[k]-150)/46,0,1)*.85));
+      }
+    }
+    full.getContext('2d').putImageData(pix,0,0);
     const k=.68,s=makeCanvas(Math.round(boxW*k),Math.round(boxH*k)),c=s.getContext('2d',{willReadFrequently:true});
     c.drawImage(full,gx,gy,boxW,boxH,0,0,s.width,s.height);
     const points=guides[i].map(([ex,hx,ey,hy])=>[(ex-x0-gx)*k,(hx-x0-gx)*k,(ey-y0-gy)*k,(hy-y0-gy)*k]);
@@ -84,9 +91,50 @@ const zoomViewAbout=(view,factor,w,h,base,ax=w/2,ay=h/2,bx=ax,by=ay)=>{
   const zoom=clamp(view.zoom*factor,1,3),ratio=zoom/view.zoom;
   return capView({zoom,x:bx-w/2-(ax-w/2-view.x)*ratio,y:by-h/2-(ay-h/2-view.y)*ratio},w,h,base);
 };
+// One stationary floor plane, cached between camera changes.
+function renderFloor(tile,w,h,ground,origin,scale){
+  const back=ground-scale*.215;
+  const start=Math.max(0,Math.floor(back)),height=Math.max(0,h-start);
+  if(!height)return null;
+  const step=Math.max(1,w/700,h/720),tw=Math.max(1,Math.ceil(w/step)),th=Math.max(1,Math.ceil(height/step));
+  tile.width=tw;tile.height=th;
+  const ctx=tile.getContext('2d'),pixels=ctx.createImageData(tw,th),a=pixels.data;
+  const fract=v=>v-Math.floor(v);
+  const hash=v=>fract(Math.sin(v*127.1+19.2)*43758.5453);
+  const left=origin, anchor=Math.max(24,scale);
+  for(let j=0;j<th;j++){
+    const y=start+(j+.5)*height/th;
+    const blend=clamp((y-back)/Math.max(2,anchor*.016),0,1);
+    const z=(y-ground)/anchor, depth=Math.max(.20,1+z*2.3);
+    for(let i=0;i<tw;i++){
+      const x=((i+.5)*w/tw-left)/anchor;
+      const px=x/depth,pz=z/depth;
+      const u=(px*.95+pz*.32)*7.6, v=(-px*.32+pz*.95)*11.5;
+      const row=Math.floor(v), vf=fract(v), stagger=hash(row+4)*3.8;
+      const col=Math.floor((u+stagger)/3.7), along=fract((u+stagger)/3.7);
+      const seed=row*23.51+col*71.17, shade=hash(seed), variant=hash(seed+.13);
+      const edge=clamp(Math.min(vf,1-vf)/.017,0,1);
+      const end=clamp(Math.min(along,1-along)/.003,0,1);
+      const knotX=(along-.30-.35*variant)*9,knotY=(vf-.5)*3.6;
+      const knot=Math.exp(-(knotX*knotX+knotY*knotY)*1.6);
+      const warp=.08*Math.sin(u*2.0+row)+.04*Math.sin(u*4.3+v*1.1)+knot*.24;
+      const r1=Math.sin((vf+warp)*77+shade*5);
+      const r2=Math.sin((vf+warp*.47)*163+u*2.3);
+      const r3=Math.sin((vf+warp*.57)*29+shade*19);
+      const dirt=hash(i+j*787)*2.6;
+      const light=7*Math.exp(-3.1*(px*px+.65*pz*pz));
+      const val=57+shade*13+variant*7+r1*2.0+r2*1.2+r3*3.2+dirt-knot*9+light-(1-edge)*17-(1-end)*14;
+      const k=(j*tw+i)*4;
+      a[k]=val+8;a[k+1]=val+1;a[k+2]=val-9;a[k+3]=Math.round(255*blend);
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  return {start,height};
+}
 function scene(canvas,frames,makeCanvas,toolbar){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
+  const floor=makeCanvas(1,1);let floorInfo=null,floorKey='';
   const pointers=new Map();
   let mode=null,initial=null,pinch=null;
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
@@ -96,7 +144,14 @@ function scene(canvas,frames,makeCanvas,toolbar){
     const frame=frames[whichView(angle)],image=quiet.matches?frame.base:poseOf(frame,now/2550,makeCanvas);
     const size=base*view.zoom,scale=size/frame.foot;
     const x=w/2+view.x,y=(h+size)*.5+view.y;
-    c.fillStyle='#6b4f3017';c.beginPath();c.ellipse(x,y-1,image.width*scale*.23,size*.013,0,0,Math.PI*2);c.fill();
+    const key=[w,h,x,y,size].join('/');
+    if(key!==floorKey){floorInfo=renderFloor(floor,w,h,y,x,size);floorKey=key;}
+    if(floorInfo)c.drawImage(floor,0,floorInfo.start,w,floorInfo.height);
+    const shadowWidth=Math.max(3,image.width*scale*.39),shadowHeight=Math.max(2,size*.018);
+    c.save();c.translate(x,y-1);c.scale(shadowWidth,shadowHeight);
+    const shade=c.createRadialGradient(0,0,0,0,0,1);
+    shade.addColorStop(0,'rgba(22,16,12,.57)');shade.addColorStop(1,'rgba(22,16,12,0)');
+    c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
     c.drawImage(image,x-frame.anchor*scale,y-frame.foot*scale,image.width*scale,image.height*scale);
   }
   function show(next){
