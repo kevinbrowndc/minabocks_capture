@@ -9,14 +9,53 @@
 <style>
 :root{color-scheme:light;background:#f6ebd6;color:#4b3c2e;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}form{position:relative;width:min(400px,calc(100% - 40px));padding:24px;border:1px solid #cbb69e;border-radius:10px;background:#fbf0df}h1{font-size:1.15rem;margin:0 0 12px}p{font-size:.9rem;margin:0 0 13px}input,button{font:inherit}input{width:100%;background:#fff9f0;margin:5px 0 12px;padding:9px;border:1px solid #b6a086;border-radius:6px}button{background:#4b3c2e;color:#fff9f0;border:0;border-radius:6px;padding:7px 13px}canvas:active{cursor:grabbing}canvas:focus-visible{outline:2px solid #9c7a5e;outline-offset:-4px}form[hidden],canvas[hidden]{display:none}#status{margin:10px 0 0}[role=status]:empty{display:none}
 .viewZoom{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:4px;align-items:center;border:1px solid #cbb69e;background:#f9eedc;border-radius:9px;padding:4px;box-shadow:0 2px 13px #3b2a1510}.viewZoom[hidden]{display:none}.viewZoom button{min-width:38px;min-height:38px;color:#4b3c2e;background:transparent;padding:4px 6px;cursor:pointer;font-variant-numeric:tabular-nums}.viewZoom button:hover:enabled{background:#ecdbc2}.viewZoom button:disabled{opacity:.45;cursor:default}.viewZoom button:focus-visible{outline:2px solid #9c7a5e;outline-offset:1px}.viewActions{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:7px;max-width:95vw}.viewWalk{white-space:nowrap;box-shadow:0 2px 12px #23180e45;cursor:pointer}.viewWalk:disabled{opacity:.55;cursor:default}.viewWalk:focus-visible{outline:2px solid #f9eedc;outline-offset:2px}
+/* Simple side palette, separate from the scene and music controls. */
+.shoePalette{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:2}
+.shoePalette[hidden],.shoePanel[hidden]{display:none}
+.shoeToggle{display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid #cbb69e;border-radius:9px;background:#f9eedc;color:#4b3c2e;box-shadow:0 2px 13px #3b2a151a;cursor:pointer}
+.shoeToggle svg{width:27px;height:27px}
+.shoeToggle:hover,.shoeToggle[aria-expanded=true]{background:#ecdbc2}
+.shoePanel{position:absolute;left:0;top:calc(100% + 8px);width:min(232px,calc(100vw - 32px));max-height:calc(100dvh - 94px);overflow:auto;background:#f9eedc;color:#4b3c2e;border:1px solid #cbb69e;border-radius:12px;padding:10px;box-shadow:0 6px 22px #33211240;animation:shoe-slide .18s ease-out}
+@keyframes shoe-slide{from{transform:translateX(-25px);opacity:.2}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.shoePanel{animation:none}}
+.shoeHead{display:flex;align-items:center;justify-content:space-between;padding-left:5px;margin-bottom:4px}
+.shoeHead h2{font-size:1rem;margin:0}
+.shoeClose{display:grid;place-items:center;min-height:40px;min-width:40px;background:transparent;color:inherit;font-size:1.3rem;padding:0;cursor:pointer}
+.shoeOptions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.shoeOption{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 5px;font-size:.79rem;text-align:left;background:transparent;color:inherit;border:1px solid transparent;cursor:pointer}
+.shoeOption:hover,.shoeClose:hover{background:#ecdbc2}
+.shoeOption[aria-pressed=true]{border-color:#967858;background:#efe0c8}
+.shoeDot{flex:none;width:17px;height:17px;background:var(--chip);border:1px solid #39302365;border-radius:50%}
+.shoeCustom{display:flex;align-items:center;justify-content:space-between;margin-top:5px;padding:6px 5px 0;border-top:1px solid #d8c2a6;font-size:.84rem}
+.shoeCustom input{width:48px;height:42px;margin:0;background:transparent;border:0;padding:3px;cursor:pointer}
+.shoePalette :focus-visible{outline:2px solid #8b5d36;outline-offset:2px}
+.visuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
-<script src="./turn.js?v=29" defer></script>
+<script src="./turn.js?v=30" defer></script>
 </head><body>
 <canvas hidden tabindex="0" aria-label="Kevin on the dark wood floor and couch. Swipe, scroll, or use left and right arrows to rotate. Pinch or use the zoom controls to zoom."></canvas>
 <div class="viewZoom" role="group" aria-label="Viewer zoom" hidden>
 <button type="button" data-zoom="out" aria-label="Zoom out" disabled>−</button>
 <button type="button" data-zoom="reset" aria-label="Reset zoom, currently 100 percent">100%</button>
 <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+</div>
+<div class="shoePalette" data-shoe-palette hidden>
+<button class="shoeToggle" type="button" data-shoe-toggle aria-label="Shoe colors" aria-expanded="false" aria-controls="shoe-panel" title="Shoe colors">
+<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c2-1 3-3 4-6l1-4 4 1 2 4 5-2 4 5 5 1c2 .4 3 2 3 4v2H3z"/><path d="M3 23h28M17 16l2 2m1-3 2 2"/></svg>
+</button>
+<section class="shoePanel" id="shoe-panel" data-shoe-panel aria-labelledby="shoe-title" hidden>
+<div class="shoeHead"><h2 id="shoe-title">Shoe colors</h2><button class="shoeClose" type="button" data-shoe-close aria-label="Close shoe colors">×</button></div>
+<div class="shoeOptions">
+<button class="shoeOption" type="button" data-shoe-color="" aria-pressed="true"><span class="shoeDot" aria-hidden="true" style="--chip:#242120"></span>Original</button>
+<button class="shoeOption" type="button" data-shoe-color="40804c" aria-pressed="false"><span class="shoeDot" aria-hidden="true" style="--chip:#40804c"></span>Green</button>
+<button class="shoeOption" type="button" data-shoe-color="3b5995" aria-pressed="false"><span class="shoeDot" aria-hidden="true" style="--chip:#3b5995"></span>Blue</button>
+<button class="shoeOption" type="button" data-shoe-color="a13e4a" aria-pressed="false"><span class="shoeDot" aria-hidden="true" style="--chip:#a13e4a"></span>Burgundy</button>
+<button class="shoeOption" type="button" data-shoe-color="8054a0" aria-pressed="false"><span class="shoeDot" aria-hidden="true" style="--chip:#8054a0"></span>Purple</button>
+<button class="shoeOption" type="button" data-shoe-color="c47243" aria-pressed="false"><span class="shoeDot" aria-hidden="true" style="--chip:#c47243"></span>Clay</button>
+</div>
+<label class="shoeCustom">Custom color <input type="color" value="#40804c"></label>
+<span class="visuallyHidden" role="status" data-shoe-status></span>
+</section>
 </div>
 <div class="viewActions"><button class="viewWalk" type="button" data-walk hidden>Walk and Sit</button><button class="viewWalk" type="button" data-speak hidden disabled>Play Music</button><button class="viewWalk" type="button" data-stop hidden>Stop Music</button></div>
 <audio data-line preload="auto" hidden></audio>

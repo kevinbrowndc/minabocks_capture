@@ -59,9 +59,76 @@ function artFrames(img,makeCanvas){
       c.putImageData(patch,58,14);
     }
     const points=guides[i].map(([ex,hx,ey,hy])=>[(ex-x0-gx)*k,(hx-x0-gx)*k,(ey-y0-gy)*k,(hy-y0-gy)*k]);
-    return {base:s,pixels:c.getImageData(0,0,s.width,s.height),points,srcX:x0+gx,srcY:y0+gy,rawScale:k,foot:(shoeBottom-gy+1)*k,
+    return {viewIndex:i,base:s,pixels:c.getImageData(0,0,s.width,s.height),points,srcX:x0+gx,srcY:y0+gy,rawScale:k,foot:(shoeBottom-gy+1)*k,
       anchor:(left+(right-left)/2-gx)*k,sprites:new Map()};
   });
+}
+// Traced against the eight original sprite views. Keep denim, laces,
+// pale stripes and gum soles in their original colors.
+const shoeUppers=[
+ [[[27,333],[29,328],[31,324],[40,320],[49,321],[53,325],[55,335],[52,337],[40,335],[29,336]],
+  [[85,333],[86,325],[90,321],[99,319],[105,322],[106,327],[111,330],[115,335],[112,337],[103,336],[93,337],[86,336]]],
+ [[[24,334],[24,324],[28,322],[37,319],[47,320],[50,327],[57,329],[61,334],[60,337],[48,336],[41,338],[31,336]],
+  [[67,332],[68,321],[73,320],[87,317],[93,317],[98,324],[104,326],[115,329],[118,332],[116,334],[103,335],[89,334],[78,333]]],
+ [[[13,332],[12,324],[15,322],[26,320],[37,316],[45,315],[52,319],[57,323],[64,325],[72,325],[76,328],[78,331],[75,334],[64,335],[52,336],[42,334],[31,334],[24,332]]],
+ [[[17,331],[18,324],[26,323],[37,320],[42,320],[46,326],[51,329],[50,331],[45,333],[31,333],[23,332]],
+  [[53,333],[54,325],[63,321],[78,320],[83,320],[91,325],[97,326],[104,331],[102,334],[91,335],[78,336],[65,335],[56,335]]],
+ [[[25,334],[25,329],[30,325],[33,324],[37,326],[48,326],[53,325],[54,331],[54,337],[45,337],[35,335]],
+  [[85,336],[86,330],[89,326],[101,327],[108,325],[113,328],[115,332],[113,335],[105,336],[94,337]]],
+ [[[17,332],[25,329],[34,327],[42,321],[46,321],[50,325],[65,326],[68,323],[68,335],[65,337],[51,336],[38,337],[25,336]],
+  [[72,329],[77,325],[80,321],[83,321],[92,324],[105,325],[107,327],[108,333],[104,334],[94,334],[84,333],[76,332]]],
+ [[[12,329],[18,326],[28,325],[36,322],[40,318],[44,319],[51,322],[63,323],[71,325],[73,330],[73,335],[63,336],[53,337],[44,337],[33,336],[24,336],[15,334]],
+  [[74,327],[78,326],[79,333],[77,335],[74,335]]],
+ [[[17,330],[26,326],[31,325],[37,321],[42,319],[49,320],[57,323],[63,323],[65,328],[65,331],[59,333],[48,334],[39,335],[29,333],[19,333]],
+  [[69,334],[74,330],[81,326],[86,320],[96,319],[102,321],[107,325],[108,334],[105,336],[96,337],[85,337],[76,337],[69,336]]]
+];
+function dyeShoes(frame,color,makeCanvas){
+  if(!color||frame.viewIndex==null)return frame;
+  const w=frame.base.width,h=frame.base.height,tile=makeCanvas(w,h);
+  const ctx=tile.getContext('2d',{willReadFrequently:true}),out=ctx.createImageData(w,h);
+  out.data.set(frame.pixels.data);
+  const mask=makeCanvas(w,h),m=mask.getContext('2d',{willReadFrequently:true});
+  m.fillStyle='black';
+  for(const shape of shoeUppers[frame.viewIndex]){
+    m.beginPath();shape.forEach(([x,y],i)=>i?m.lineTo(x,y):m.moveTo(x,y));m.closePath();m.fill();
+  }
+  const weights=m.getImageData(0,0,w,h).data,d=out.data;
+  const tint=color.match(/.{2}/g).map(v=>parseInt(v,16));
+  for(let i=w*316*4;i<d.length;i+=4){
+    if(!d[i+3]||!weights[i+3])continue;
+    const r=d[i],g=d[i+1],b=d[i+2],l=.28*r+.58*g+.14*b;
+    const light=clamp((l-82)/43,0,1);
+    const gum=clamp((r-b-11)/22,0,1)*clamp((r-g-3)/13,0,1);
+    const amount=weights[i+3]/255*(1-light)*(1-gum)*.95;
+    // Scale the dye by the original light so stitching and shadows survive.
+    const shade=clamp((l+10)/60,.25,1.62);
+    d[i]=mix(r,tint[0]*shade,amount);d[i+1]=mix(g,tint[1]*shade,amount);d[i+2]=mix(b,tint[2]*shade,amount);
+  }
+  ctx.putImageData(out,0,0);
+  return {...frame,base:tile,pixels:out,sprites:new Map(),walk:new Map()};
+}
+function bindShoePalette(palette,onColor){
+  if(!palette)return;
+  const toggle=palette.querySelector('[data-shoe-toggle]'),panel=palette.querySelector('[data-shoe-panel]');
+  const close=palette.querySelector('[data-shoe-close]'),custom=palette.querySelector('input[type=color]');
+  const choices=Array.from(palette.querySelectorAll('[data-shoe-color]')),status=palette.querySelector('[data-shoe-status]');
+  const setOpen=(open,restore=true)=>{
+    panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+    if(open)(choices.find(b=>b.getAttribute('aria-pressed')==='true')??custom).focus({preventScroll:true});
+    else if(restore)toggle.focus({preventScroll:true});
+  };
+  const setColor=(hex,choice,name)=>{
+    choices.forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));
+    status.textContent=name+' selected.';
+    onColor(hex);
+  };
+  toggle.addEventListener('click',()=>setOpen(panel.hidden));
+  close.addEventListener('click',()=>setOpen(false));
+  for(const b of choices)b.addEventListener('click',()=>setColor(b.dataset.shoeColor,b,b.textContent.trim()));
+  custom.addEventListener('input',()=>setColor(custom.value.slice(1),null,'Custom color'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();setOpen(false);}});
+  document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!palette.contains(e.target))setOpen(false,false);});
+  palette.hidden=false;
 }
 function armOffset(x,y,points,phase){
   let vx=0,vy=0;
@@ -435,9 +502,15 @@ function concertPlayer(audio){
   }
   return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close,onChange(fn){onChange=fn;}};
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
+  let shoeColor='',variants=new Map(),dyedSneakers=null;
+  const shoeFrame=i=>{
+    if(!shoeColor)return frames[i];
+    if(!variants.has(i))variants.set(i,dyeShoes(frames[i],shoeColor,makeCanvas));
+    return variants.get(i);
+  };
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
   const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(seatWidth,348):null,headSprite=descent?originalHead(frames[0],makeCanvas):null,shoes=descent?originalSneakers(frames[0],makeCanvas):null;
   const seatedHeads=headSprite&&anglePatches?anglePatches.map(art=>originalHead(frames[0],makeCanvas,art)):null;
@@ -559,7 +632,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     const settleT=seated?1:clamp((now-walkAt-sitStart-sitDuration)/settleDuration,0,1);
     const action=walkAt!==Infinity?couchApproach(now-walkAt):null;
     const depth=action?.depth??position,heading=whichView(action?.angle??angle);
-    const frame=frames[heading],image=action?.step!=null?rearFootfall(frame,action,makeCanvas):
+    const frame=shoeFrame(heading),image=action?.step!=null?rearFootfall(frame,action,makeCanvas):
       quiet.matches?frame.base:poseOf(frame,now/2550,makeCanvas);
     const size=base*view.zoom,scale=size*(1-depth*.48)/frame.foot;
     const x=w/2+view.x,y=(h+size)*.5+view.y;
@@ -587,6 +660,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       }
     }else if(sitT<=0)shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
     if(sitT>0){
+      const activeShoes=shoeColor&&shoes?(dyedSneakers??=originalSneakers(shoeFrame(0),makeCanvas)):shoes;
       const spread=swingEase(clamp((sitT-.038)/.51,0,1));
       const ls=planted?33:mix(29,49,spread),rs=planted?34:mix(30,49,spread);
       shadow(x-ls*scale,actorY-2*scale,Math.max(3,20*scale),Math.max(2,4*scale),.61);
@@ -609,10 +683,10 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
             face=seatedHeads[returning<66?5:returning<165?4:3];
           }
         }
-        restBack(c,frames[0],face,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
+        restBack(c,frames[0],face,activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT);
       }
-      else if(descent)videoDescent(c,frames[0],headSprite,shoes,descent,planted,x,actorY,scale,videoT);
-      else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
+      else if(descent)videoDescent(c,frames[0],headSprite,activeShoes,descent,planted,x,actorY,scale,videoT);
+      else articulatedSit(c,shoeFrame(0),seat,sitTile,x,actorY,scale,sitT);
       return;
     }
     const cue=!walkButton&&anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
@@ -700,6 +774,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const setIdle=()=>{cancelAnimationFrame(queued);queued=0;if(quiet.matches)cancelWalk(performance.now());if(!document.hidden&&!quiet.matches)queued=requestAnimationFrame(animate);else if(!document.hidden)redraw(performance.now());};
   document.addEventListener('visibilitychange',setIdle);quiet.addEventListener?.('change',setIdle);
   resize();setIdle();
+  bindShoePalette(shoePalette,hex=>{
+    if(hex&&!/^[a-f0-9]{6}$/i.test(hex))return;
+    shoeColor=hex;variants=new Map();dyedSneakers=null;
+    redraw(performance.now());
+  });
 }
 function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function decodeKey(value){
@@ -729,10 +808,10 @@ async function openSprite(value,line,stopAudio){
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
