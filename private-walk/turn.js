@@ -379,7 +379,37 @@ function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
   c.drawImage(head,-frame.anchor*scale,-65*scale,head.width*scale,head.height*scale);
   c.restore();
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null){
+// Timing follows the encrypted recording's media clock, not frame count.
+const mouthTrack=[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,1],[2,1],[4,1],[4,1],[4,1],[4,1],[4,1],[5,1],[5,1],[5,1],[4,0],[3,0],[1,0],[0,0],[1,2],[1,2],[1,2],[1,2],[2,0],[4,0],[5,0],[4,1],[4,1],[4,1],[4,1],[2,1],[1,1],[0,1],[0,1],[0,2],[0,2],[0,2],[2,0],[4,0],[5,0],[5,0],[4,0],[2,0],[3,0],[3,0],[1,0],[1,0],[3,0],[4,0],[3,0],[3,0],[3,0],[1,0],[0,2],[0,2],[2,0],[2,0],[2,0],[2,0],[1,0],[2,0],[3,0],[2,0],[3,0],[3,0],[3,0],[3,0],[2,0],[1,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]];
+function speakingPose(t){
+  if(t<.10||t>=3.10)return 0;
+  if(t<.21||t>=2.99)return -1;
+  if(t<.34||t>=2.89)return -2;
+  return -3;
+}
+function speakingHead(base,makeCanvas,t,memo){
+  const [amount,shape]=mouthTrack[Math.min(mouthTrack.length-1,Math.max(0,Math.floor(t*30)))]??[0,0];
+  if(t<.46||t>2.77||!amount)return base;
+  const k=amount*3+shape;
+  if(memo.has(k))return memo.get(k);
+  const tile=makeCanvas(base.width,base.height),g=tile.getContext('2d');
+  g.drawImage(base,0,0);
+  const w=shape===1?9.6:shape===2?8.0:11.0;
+  const l=60.5-w/2,r=60.5+w/2,baseY=44.1,open=.48+amount*.55;
+  // Only this small mouth shape moves. Keep the eyes, glasses, beard
+  // and head angle exactly as in the approved left look.
+  g.fillStyle='rgba(58,32,29,.78)';
+  g.beginPath();g.moveTo(l,baseY-.15);
+  g.quadraticCurveTo(60.4,baseY-1.3,r,baseY+.1);
+  g.quadraticCurveTo(60.8,baseY+open*1.5,l,baseY-.15);g.fill();
+  if(amount>=3&&shape!==2){
+    g.strokeStyle='rgba(226,199,168,.57)';g.lineWidth=.57;
+    g.beginPath();g.moveTo(l+2,baseY+.06);
+    g.quadraticCurveTo(60.2,baseY+.6,r-2,baseY+.27);g.stroke();
+  }
+  memo.set(k,tile);return tile;
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -387,8 +417,36 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const seatedHeads=headSprite&&anglePatches?anglePatches.map(art=>originalHead(frames[0],makeCanvas,art)):null;
   let mode=null,initial=null,pinch=null,position=0,seated=false;
   let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
+  let speaking=false;
+  const mouths=new Map();
+  const updateSpeech=()=>{
+    if(!speakButton)return;
+    speakButton.hidden=!line||!seatedHeads||!settledAtlas;
+    speakButton.disabled=!seated||speaking||speakButton.hidden;
+  };
+  const finishLine=()=>{speaking=false;updateSpeech();if(!document.hidden)redraw(performance.now());};
+  const stopLine=()=>{
+    if(!speaking)return;
+    line.pause();speaking=false;updateSpeech();
+  };
+  if(line&&speakButton){
+    line.addEventListener('ended',finishLine);
+    line.addEventListener('error',finishLine);
+    speakButton.addEventListener('click',()=>{
+      if(!seated||speaking||!seatedHeads||!settledAtlas)return;
+      try{
+        line.currentTime=0;speaking=true;updateSpeech();
+        line.play()?.catch(finishLine);
+        redraw(performance.now());
+      }catch{finishLine();}
+    });
+  }
+  updateSpeech();
+
   const cancelWalk=(now)=>{
+    stopLine();
     if(seated){seated=false;if(walkButton)walkButton.textContent=seat?"Walk and sit":"Walk to the couch";}
+    updateSpeech();
     if(walkAt===Infinity)return;
     const action=couchApproach(now-walkAt);
     if(action){angle=action.angle;position=action.depth;}
@@ -400,10 +458,10 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     walkButton.addEventListener('click',()=>{
       if(!backdrop)return;
       const now=performance.now();
-      position=0;angle=0;seated=false;
+      stopLine();position=0;angle=0;seated=false;
       if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;if(seat)walkButton.textContent="Replay";}
       else {walkAt=now+280;walkButton.disabled=true;}
-      redraw(now);
+      updateSpeech();redraw(now);
     });
   }
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
@@ -413,8 +471,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(walkAt!==Infinity&&now>=walkAt+(seat?sitStart+sitDuration+(settledAtlas?settleDuration:0):approachEnd)){
       walkAt=Infinity;position=approachDepth;angle=0;seated=!!seat;
       if(walkButton){walkButton.disabled=false;if(seat)walkButton.textContent="Replay";}
+      updateSpeech();
     }
-    const canLook=!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
+    const canLook=!speaking&&!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
     const seatedCue=walkButton?glance(now,canLook):0;
     const headIndex=seatedCue<0?seatedCue+3:seatedCue+2;
     const sitT=seated?1:seat&&walkAt!==Infinity?sitProgress(now-walkAt):0;
@@ -458,7 +517,13 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(settledAtlas&&headSprite&&settleT>0){
         const touch=swingEase(clamp((settleT-.45)/.55,0,1));
         if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
-        restBack(c,frames[0],seatedCue?seatedHeads[headIndex]:headSprite,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
+        let face=seatedCue?seatedHeads[headIndex]:headSprite;
+        if(speaking&&!quiet.matches){
+          const t=line.currentTime,pose=speakingPose(t);
+          if(pose===-3)face=speakingHead(seatedHeads[0],makeCanvas,t,mouths);
+          else if(pose)face=seatedHeads[pose+3];
+        }
+        restBack(c,frames[0],face,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
       }
       else if(descent)videoDescent(c,frames[0],headSprite,shoes,descent,planted,x,actorY,scale,videoT);
       else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
@@ -555,26 +620,32 @@ function decodeKey(value){
   if(!/^[A-Za-z0-9_-]{43}$/.test(value))throw Error('Invalid access code.');
   return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
 }
-async function openSprite(value){
+async function openSprite(value,line){
   const bytes=decodeKey(value),key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
-  async function imageAt(path){
+  async function unpack(path){
     const res=await fetch(path,{referrerPolicy:'no-referrer'});
     if(!res.ok)throw Error('Asset unavailable.');
     const packed=new Uint8Array(await res.arrayBuffer());
-    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
+    return crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
+  }
+  async function imageAt(path){
+    const data=await unpack(path);
     const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),backdrop,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null]);
+  if(line&&lineData){
+    line.src=URL.createObjectURL(new Blob([lineData],{type:'audio/mpeg'}));
+  }
+  return {frames:artFrames(sprite,makeCanvas),backdrop,line:lineData?line:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line}=await openSprite(key.trim(),audio);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
