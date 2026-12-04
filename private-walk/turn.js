@@ -122,6 +122,7 @@ function bindShirtPalette(palette,onOutfit){
   const set=()=>{
     colors.forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));
     patterns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shirtPattern===pattern)));
+    panel.style.setProperty('--fabric','#'+(color||'91634c'));
     status.textContent=colorName+', '+pattern+'.';
     onOutfit(color||pattern!=='plaid'?{color:color||'91634c',pattern}:null);
   };

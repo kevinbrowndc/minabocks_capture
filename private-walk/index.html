@@ -37,11 +37,24 @@
 .shirtPalette{left:calc(max(14px,env(safe-area-inset-left)) + 56px)}
 .shirtPalette .shoePanel{left:-56px}
 .shirtPanel h3{font-size:.79rem;margin:3px 5px;color:#685345}
-.shirtPattern{justify-content:center;border-color:#cbb69e;text-align:center}
+.shirtPanel{--fabric:#91634c}
+.shirtPattern{position:relative;isolation:isolate;justify-content:center;min-height:56px;border-color:#8f765d;text-align:center;overflow:hidden}
+.shirtPattern::before{position:absolute;inset:0;z-index:-1;content:"";background-color:var(--fabric);forced-color-adjust:none}
+.shirtPattern[data-shirt-pattern=plaid]::before{
+  background-image:repeating-linear-gradient(0deg,transparent 0 9px,#ffe3b6a6 9px 10px,transparent 10px 14px,#22191889 14px 20px,transparent 20px 23px),repeating-linear-gradient(90deg,transparent 0 6px,#fdd9a6a0 6px 7px,transparent 7px 11px,#241a1d9e 11px 17px,transparent 17px 22px)
+}
+.shirtPattern[data-shirt-pattern=stripes]::before{background-image:repeating-linear-gradient(90deg,#0003 0 8px,#fff4 8px 12px,transparent 12px 18px)}
+.shirtPattern[data-shirt-pattern=checks]::before{background-image:conic-gradient(#1115 0 25%,#fffb 0 50%,#1115 0 75%,#fffb 0 100%);background-size:24px 24px}
+.patternName{position:relative;padding:2px 7px;border-radius:4px;background:#fff4e1;color:#34271c;font-weight:650}
+.shirtPattern[aria-pressed=true]{border-color:#4b3c2e}
+.patternSelected{display:none;position:absolute;right:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff4e1;color:#34271c}
+.shirtPattern[aria-pressed=true] .patternSelected{display:grid;place-items:center}
+.patternSelected::before{content:"";width:4px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+
 .shirtReset{color:inherit;background:transparent;cursor:pointer;min-height:44px;width:100%;margin-top:5px;padding:5px;font-size:.83rem;border:1px solid #cbb69e}
 .shirtReset:hover{background:#ecdbc2}
 </style>
-<script src="./turn.js?v=31" defer></script>
+<script src="./turn.js?v=32" defer></script>
 </head><body>
 <canvas hidden tabindex="0" aria-label="Kevin on the dark wood floor and couch. Swipe, scroll, or use left and right arrows to rotate. Pinch or use the zoom controls to zoom."></canvas>
 <div class="viewZoom" role="group" aria-label="Viewer zoom" hidden>
@@ -83,10 +96,10 @@
 </div>
 <label class="shoeCustom">Custom shirt color <input type="color" value="#416a86"></label>
 <h3>Pattern</h3><div class="shoeOptions">
-<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="plaid" aria-pressed="true">Plaid</button>
-<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="solid" aria-pressed="false">Solid</button>
-<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="stripes" aria-pressed="false">Stripes</button>
-<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="checks" aria-pressed="false">Checks</button>
+<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="plaid" aria-pressed="true"><span class="patternName">Plaid</span><span class="patternSelected" aria-hidden="true"></span></button>
+<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="solid" aria-pressed="false"><span class="patternName">Solid</span><span class="patternSelected" aria-hidden="true"></span></button>
+<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="stripes" aria-pressed="false"><span class="patternName">Stripes</span><span class="patternSelected" aria-hidden="true"></span></button>
+<button class="shoeOption shirtPattern" type="button" data-shirt-pattern="checks" aria-pressed="false"><span class="patternName">Checks</span><span class="patternSelected" aria-hidden="true"></span></button>
 </div><button class="shirtReset" type="button" data-shirt-reset>Reset to original plaid</button>
 <span class="visuallyHidden" role="status" data-shirt-status></span>
 </section></div>
