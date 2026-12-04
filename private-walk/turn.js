@@ -381,15 +381,16 @@ function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
 }
 // Timing follows the encrypted recording's media clock, not frame count.
 const mouthTrack=[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,1],[2,1],[4,1],[4,1],[4,1],[4,1],[4,1],[5,1],[5,1],[5,1],[4,0],[3,0],[1,0],[0,0],[1,2],[1,2],[1,2],[1,2],[2,0],[4,0],[5,0],[4,1],[4,1],[4,1],[4,1],[2,1],[1,1],[0,1],[0,1],[0,2],[0,2],[0,2],[2,0],[4,0],[5,0],[5,0],[4,0],[2,0],[3,0],[3,0],[1,0],[1,0],[3,0],[4,0],[3,0],[3,0],[3,0],[1,0],[0,2],[0,2],[2,0],[2,0],[2,0],[2,0],[1,0],[2,0],[3,0],[2,0],[3,0],[3,0],[3,0],[3,0],[2,0],[1,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]];
+const stopMouthTrack=[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[1,0],[2,0],[3,1],[2,1],[3,1],[5,1],[5,0],[5,0],[5,0],[5,0],[5,0],[5,0],[4,1],[3,1],[3,1],[3,1],[3,1],[3,1],[1,1],[0,0],[0,0],[5,2],[5,2],[5,2],[5,2],[5,2],[5,2],[5,2],[5,2],[4,2],[0,0],[0,0],[0,0]];
 function speakingPose(t){
   if(t<.10||t>=3.10)return 0;
   if(t<.21||t>=2.99)return 1;
   if(t<.34||t>=2.89)return 2;
   return 3;
 }
-function speakingHead(base,makeCanvas,t,memo){
-  const [amount,shape]=mouthTrack[Math.min(mouthTrack.length-1,Math.max(0,Math.floor(t*30)))]??[0,0];
-  if(t<.46||t>2.77||!amount)return base;
+function speakingHead(base,makeCanvas,t,memo,track=mouthTrack){
+  const [amount,shape]=track[Math.min(track.length-1,Math.max(0,Math.floor(t*30)))]??[0,0];
+  if(!amount)return base;
   const k=amount*3+shape;
   if(memo.has(k))return memo.get(k);
   const tile=makeCanvas(base.width,base.height),g=tile.getContext('2d');
@@ -416,24 +417,25 @@ const concertTracks=[["Bertha","/download/gd1971-08-06.sbd.miller.96541.sbeok.fl
 function concertPlayer(audio){
   if(!audio)return null;
   const lineURL=audio.src;
-  let index=-1,generation=0;
+  let index=-1,generation=0,onChange=()=>{};
   const active=()=>index>=0;
   function close(){
     if(!active())return;
     generation++;index=-1;
-    audio.pause();audio.src=lineURL;
+    audio.pause();audio.src=lineURL;onChange();
   }
   function track(next){
     if(next>=concertTracks.length){close();return;}
     const token=++generation;
     index=next;
     audio.src=new URL(concertTracks[index][1],'https://archive.org').href;
+    onChange();
     const failed=()=>{if(token===generation)close();};
     try{audio.play()?.catch(failed);}catch{failed();}
   }
-  return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close};
+  return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close,onChange(fn){onChange=fn;}};
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -441,15 +443,56 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const seatedHeads=headSprite&&anglePatches?anglePatches.map(art=>originalHead(frames[0],makeCanvas,art)):null;
   let mode=null,initial=null,pinch=null,position=0,seated=false;
   let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
-  let speaking=false;
+  let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
   const updateSpeech=()=>{
-    if(!speakButton)return;
-    speakButton.hidden=!line||!seatedHeads||!settledAtlas;
-    speakButton.disabled=!seated||speaking||speakButton.hidden;
+    if(speakButton){
+      speakButton.hidden=!line||!seatedHeads||!settledAtlas;
+      speakButton.disabled=!seated||speaking||stopping||speakButton.hidden;
+    }
+    if(stopButton){
+      stopButton.hidden=!stopping&&!concert?.active?.();
+      stopButton.disabled=stopping;
+    }
   };
   const finishLine=()=>{speaking=false;updateSpeech();if(!document.hidden)redraw(performance.now());};
+  // The media element for the command is independent. Keep the concert
+  // playing until the end of the line, then cancel the entire queue.
+  function finishStop(returnToCenter){
+    if(!stopping)return;
+    stopping=false;stopRun++;
+    if(returnToCenter)stopReturnAt=performance.now();
+    stopAudio.pause();
+    concert.close();
+    updateSpeech();
+    if(!document.hidden)redraw(performance.now());
+  }
+  concert?.onChange?.(updateSpeech);
+  if(stopButton&&concert){
+    stopAudio?.addEventListener('ended',()=>finishStop(true));
+    stopAudio?.addEventListener('error',()=>finishStop(false));
+    stopButton.addEventListener('click',()=>{
+      if(stopping||!concert.active())return;
+      if(!stopAudio||!seatedHeads||!settledAtlas){concert.close();return;}
+      // Keep Stop available even if the viewer has been rotated manually.
+      if(!seated){
+        seated=true;position=approachDepth;angle=0;walkAt=Infinity;
+        if(walkButton){walkButton.disabled=false;walkButton.textContent='Replay';}
+      }
+      stopping=true;stopReturnAt=-Infinity;
+      const token=++stopRun;
+      const failed=()=>{if(token===stopRun)finishStop(false);};
+      updateSpeech();
+      try{
+        stopAudio.currentTime=0;
+        stopAudio.play()?.catch(failed);
+        redraw(performance.now());
+      }catch{failed();}
+    });
+  }
   const stopLine=()=>{
+    if(stopping)finishStop(false);
+    stopReturnAt=-Infinity;
     if(!speaking)return;
     line.pause();speaking=false;updateSpeech();
   };
@@ -465,9 +508,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       else finishLine();
     });
     speakButton.addEventListener('click',()=>{
-      if(!seated||speaking||!seatedHeads||!settledAtlas)return;
+      if(!seated||speaking||stopping||!seatedHeads||!settledAtlas)return;
       try{
-        concert?.close();
+        concert?.close();stopReturnAt=-Infinity;
         line.currentTime=0;speaking=true;updateSpeech();
         line.play()?.catch(finishLine);
         redraw(performance.now());
@@ -506,7 +549,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(walkButton){walkButton.disabled=false;if(seat)walkButton.textContent="Replay";}
       updateSpeech();
     }
-    const canLook=!speaking&&!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
+    const returning=now-stopReturnAt;
+    const canLook=!speaking&&!stopping&&returning>=270&&!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
     const seatedCue=walkButton?glance(now,canLook):0;
     const headIndex=seatedCue<0?seatedCue+3:seatedCue+2;
     const sitT=seated?1:seat&&walkAt!==Infinity?sitProgress(now-walkAt):0;
@@ -555,6 +599,14 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
           const t=line.currentTime,pose=speakingPose(t);
           if(pose===3)face=speakingHead(seatedHeads[5],makeCanvas,t,mouths);
           else if(pose)face=seatedHeads[pose+2];
+        }else if(!quiet.matches&&(stopping||returning<270)){
+          if(stopping){
+            const t=stopAudio.currentTime;
+            if(t>=.34)face=speakingHead(seatedHeads[5],makeCanvas,t,mouths,stopMouthTrack);
+            else if(t>=.10)face=seatedHeads[t>=.21?4:3];
+          }else{
+            face=seatedHeads[returning<66?5:returning<165?4:3];
+          }
         }
         restBack(c,frames[0],face,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
       }
@@ -653,7 +705,7 @@ function decodeKey(value){
   if(!/^[A-Za-z0-9_-]{43}$/.test(value))throw Error('Invalid access code.');
   return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
 }
-async function openSprite(value,line){
+async function openSprite(value,line,stopAudio){
   const bytes=decodeKey(value),key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
   async function unpack(path){
     const res=await fetch(path,{referrerPolicy:'no-referrer'});
@@ -667,18 +719,19 @@ async function openSprite(value,line){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null]);
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null]);
   if(line&&lineData){
     line.src=URL.createObjectURL(new Blob([lineData],{type:'audio/mpeg'}));
   }
-  return {frames:artFrames(sprite,makeCanvas),backdrop,line:lineData?line:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  if(stopAudio&&stopData)stopAudio.src=URL.createObjectURL(new Blob([stopData],{type:'audio/mpeg'}));
+  return {frames:artFrames(sprite,makeCanvas),backdrop,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line}=await openSprite(key.trim(),audio);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
