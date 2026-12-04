@@ -238,7 +238,7 @@ function rearFootfall(frame,action,makeCanvas){
 }
 // The seated body is alternate art; the face and glasses stay the actual
 // original frontal sprite, sampled unscaled in character coordinates.
-const sitStart=4030,sitDuration=1260,sitHeight=253,sitCrop=66,seatHip=164,seatKnee=190,seatWidth=188;
+const sitStart=3910,sitDuration=1470,sitHeight=253,sitCrop=66,seatHip=164,seatKnee=190,seatWidth=188;
 function sitProgress(elapsed){
   const u=clamp((elapsed-sitStart)/sitDuration,0,1);
   if(u<.22)return .12*swingEase(u/.22);
@@ -288,7 +288,18 @@ function articulatedSit(c,frame,seat,tile,x,ground,scale,t){
   c.drawImage(tile,x-cx*scale,top,tile.width*scale,tile.height*scale);
   c.drawImage(stand,0,0,stand.width,cut,x+(headOffset-frame.anchor)*scale,top,stand.width*scale,cut*scale);
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null){
+// Match the bend and brace seen in the reference video. Each cell is a
+// single registered body pose; the original head is never redrawn.
+const descentAnchors=[[343.0,0.0],[342.486,-0.129],[341.035,-0.491],[338.784,-1.054],[335.871,-1.782],[332.431,-2.642],[328.603,-3.599],[324.522,-4.619],[320.327,-5.668],[316.153,-6.712],[312.138,-7.715],[308.419,-8.645],[305.133,-9.467],[302.417,-10.146],[300.407,-10.648],[299.241,-10.94],[298.919,-10.979],[297.697,-10.66],[295.194,-10.007],[291.654,-9.084],[287.323,-7.954],[282.444,-6.681],[277.262,-5.329],[272.021,-3.962],[266.966,-2.643],[262.341,-1.437],[258.391,-0.406],[255.36,0.384],[253.492,0.872],[252.776,1.0],[251.938,1.0],[252.044,1.0],[253.0,1.0]];
+function videoDescent(c,frame,atlas,x,ground,scale,progress){
+  const i=Math.round(clamp(progress,0,1)*(descentAnchors.length-1));
+  const [height,dx]=descentAnchors[i],top=ground-height*scale;
+  c.drawImage(atlas,188*(i%6),348*Math.floor(i/6)+66,188,282,
+    x-94*scale,top+66*scale,188*scale,282*scale);
+  c.drawImage(frame.base,0,0,frame.base.width,66,
+    x+(dx-frame.anchor)*scale,top,frame.base.width*scale,66*scale);
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -323,6 +334,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(walkButton){walkButton.disabled=false;if(seat)walkButton.textContent="Replay";}
     }
     const sitT=seated?1:seat&&walkAt!==Infinity?sitProgress(now-walkAt):0;
+    const videoT=seated?1:clamp((now-walkAt-sitStart)/sitDuration,0,1);
     const action=walkAt!==Infinity?couchApproach(now-walkAt):null;
     const depth=action?.depth??position,heading=whichView(action?.angle??angle);
     const frame=frames[heading],image=action?.step!=null?rearFootfall(frame,action,makeCanvas):
@@ -357,7 +369,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       shadow(x-mix(29,49,spread)*scale,actorY-3*scale*spread,Math.max(3,20*scale),Math.max(2,4*scale),.61);
       shadow(x+mix(30,49,spread)*scale,actorY,Math.max(3,20*scale),Math.max(2,4*scale),.63);
       shadow(x,actorY-size*.205,Math.max(3,size*.122),Math.max(2,size*.022),.67*swingEase(clamp((sitT-.36)/.64,0,1)));
-      articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
+      if(descent)videoDescent(c,frames[0],descent,x,actorY,scale,videoT);
+      else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
       return;
     }
     const cue=anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
@@ -462,15 +475,15 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),backdrop,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop,seat,descent]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),backdrop,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat);}
+    try{const {frames,headAngles,backdrop,seat,descent}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
