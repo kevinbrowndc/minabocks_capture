@@ -611,7 +611,7 @@ function videoDescent(c,frame,head,shoes,atlas,planted,x,ground,scale,progress,d
 }
 // The existing landing is unchanged. Ease the upper body into the backrest
 // afterwards while retaining the exact pelvis, shoes and original face.
-function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress,dye=null){
+function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress,dye=null,nod=0){
   const i=Math.round(clamp(progress,0,1)*19),t=swingEase(i/19),top=ground-252*scale;
   const col=i%5,row=Math.floor(i/5),left=x-94*scale;
   const fabric=shirtTile(atlas,'clean',i,dye,shoulder);
@@ -634,7 +634,7 @@ function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress,dye=
   c.save();
   c.translate(x+mix(-4,-12,t)*scale,top+(65+mix(0,5,t))*scale);
   c.rotate(-.075*t);
-  c.drawImage(head,-frame.anchor*scale,-65*scale,head.width*scale,head.height*scale);
+  drawNodHead(c,head,-frame.anchor*scale,-65*scale,scale,nod);
   c.restore();
 }
 // Timing follows the encrypted recording's media clock, not frame count.
@@ -672,6 +672,26 @@ function speakingHead(base,makeCanvas,t,memo,track=mouthTrack){
 // player. A single media element serves the voice and concert, so the
 // original Speak gesture authorizes the continuous queue.
 const concertTracks=[["Bertha","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t01.mp3"],["Playing In The Band","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t02.mp3"],["Loser","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t03.mp3"],["Mr. Charlie","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t04.mp3"],["El Paso","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t05.mp3"],["Cumberland Blues","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t06.mp3"],["Brokedown Palace","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t07.mp3"],["Me And Bobby McGee","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t08.mp3"],["Hard To Handle","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t09.mp3"],["Casey Jones","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t10.mp3"],["Saint Stephen","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t01.mp3"],["Truckin' ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t02.mp3"],["Drums ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t03.mp3"],["The Other One ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t04.mp3"],["Me And My Uncle ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t05.mp3"],["The Other One","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t06.mp3"],["Deal","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t07.mp3"],["Sugar Magnolia","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t08.mp3"],["Morning Dew","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t09.mp3"],["Turn On Your Lovelight","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d3t01.mp3"]];
+// An isolated chin dip, not a loop in the idle pose. Follow the track's
+// media clock so the voice clips, pauses and buffering cannot trigger it.
+const nodOffsets=[4.2,15.8,30.4,44.1,61.7];
+function musicNod(audio,concert){
+  if(!concert?.active()||!audio||audio.paused||audio.ended||audio.seeking||audio.readyState<3)return 0;
+  const t=audio.currentTime%77;
+  for(const start of nodOffsets){
+    const age=t-start;
+    if(age>=0&&age<.76){
+      return age<.27?swingEase(age/.27):1-swingEase((age-.27)/.49);
+    }
+  }
+  return 0;
+}
+function drawNodHead(c,head,x,y,scale,nod){
+  // Keep the lower neck anchored; only change the head's vertical
+  // projection slightly as the chin dips and comes back up.
+  const squeeze=.055*nod;
+  c.drawImage(head,x,y+65*scale*squeeze,head.width*scale,head.height*scale*(1-squeeze));
+}
 function concertPlayer(audio){
   if(!audio)return null;
   const lineURL=audio.src;
@@ -849,6 +869,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     }
     const canLook=!speaking&&!stopping&&returning>=270&&!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
     const seatedCue=walkButton?glance(now,canLook):0;
+    const nod=!quiet.matches&&!speaking&&!stopping&&returning>=270&&!pointers.size&&walkAt===Infinity&&standAt===Infinity&&!seatedCue?
+      musicNod(line,concert):0;
     const headIndex=seatedCue<0?seatedCue+3:seatedCue+2;
     const sitT=seated?1:seat&&(rising||walkAt!==Infinity)?sitProgress(poseMs):0;
     const videoT=seated?1:clamp((poseMs-sitStart)/sitDuration,0,1);
@@ -893,7 +915,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
         const touch=swingEase(clamp((settleT-.45)/.55,0,1));
         if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
         const face=seated?(talkingFace??(seatedCue?seatedHeads[headIndex]:headSprite)):headSprite;
-        restBack(c,frames[0],shadeSeatedCollar(dye,face),activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT,dye);
+        restBack(c,frames[0],shadeSeatedCollar(dye,face),activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT,dye,nod);
       }
       else if(descent)videoDescent(c,frames[0],shadeSeatedCollar(dye,headSprite),activeShoes,descent,planted,x,actorY,scale,videoT,dye);
       else articulatedSit(c,shoeFrame(0),seat,sitTile,x,actorY,scale,sitT);
@@ -901,11 +923,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     }
     const cue=!walkButton&&anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
     const left=x-frame.anchor*scale,top=actorY-frame.foot*scale;
-    if(talkingFace&&heading===0&&walkAt===Infinity&&standAt===Infinity&&!pointers.size){
+    if((talkingFace||nod&&headSprite)&&heading===0&&walkAt===Infinity&&standAt===Infinity&&!pointers.size){
       const cut=65;
-      const face=shadeSeatedCollar(dye,talkingFace);
+      const face=shadeSeatedCollar(dye,talkingFace??headSprite);
       c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
-      c.drawImage(face,left,top,face.width*scale,face.height*scale);
+      drawNodHead(c,face,left,top,scale,nod);
     }else if(cue){
       const index=cue<0?cue+3:cue+2,rawToScreen=frame.rawScale*scale;
       const cut=Math.min(image.height,Math.max(0,(126-frame.srcY)*frame.rawScale));
