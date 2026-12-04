@@ -190,16 +190,16 @@ function seatedShirtShape(kind,index){
   if(kind==='plant')return shirtMix(leaning,landing,swingEase(index/24));
   return shirtMix(landing,rest,swingEase(index/19));
 }
-function recolorShirt(tile,makeCanvas,shape,outfit,xOffset=0,yOffset=0,faceView=true){
+function recolorShirt(tile,makeCanvas,shape,outfit,xOffset=0,yOffset=0,faceView=true,fit=null){
   const w=tile.width,h=tile.height,ctx=tile.getContext('2d',{willReadFrequently:true});
   const data=ctx.getImageData(0,0,w,h),d=data.data;
   const mask=makeCanvas(w,h),m=mask.getContext('2d',{willReadFrequently:true});
   m.beginPath();shape.forEach(([x,y],i)=>i?m.lineTo(x-xOffset,y-yOffset):m.moveTo(x-xOffset,y-yOffset));m.closePath();m.fill();
   const weights=m.getImageData(0,0,w,h).data, sums=new Uint32Array((w+1)*(h+1)),counts=new Uint32Array(sums.length);
   const lumas=new Uint8Array(w*h),blend=new Uint8Array(w*h), stride=w+1;
-  const collarX=shape[6][0],collarY=shape[6][1];
+  const collarX=fit?.center??shape[6][0],collarY=fit?.collarY??shape[6][1];
   const center=faceView?collarX:(Math.min(...shape.map(a=>a[0]))+Math.max(...shape.map(a=>a[0])))/2;
-  const tail=Math.max(...shape.map(a=>a[1]));
+  const tail=fit?.tail??Math.max(...shape.map(a=>a[1]));
   const minX=Math.min(...shape.map(a=>a[0])),maxX=Math.max(...shape.map(a=>a[0]));
   for(let y=0;y<h;y++){
     let run=0,count=0;
@@ -208,13 +208,27 @@ function recolorShirt(tile,makeCanvas,shape,outfit,xOffset=0,yOffset=0,faceView=
       let a=weights[p+3],X=x+xOffset,Y=y+yOffset;
       const l=lumas[i]=Math.round(r*.30+g*.56+b*.14);
       if(a&&d[p+3]>9){
-        const edge=Math.abs(X-center);
-        const nearCuff=Y>111&&(faceView?edge>(Y<126?34:27):Math.min(X-minX,maxX-X)<(maxX-minX)*.22);
-        const skin=nearCuff?clamp((r-153)/21,0,1)*clamp((r-g-22)/12,0,1):0;
-        const neck=faceView&&Y<=collarY+4&&Math.abs(X-collarX)<15?clamp((14-(r-g))/9,0,1):0;
-        const denim=Y>tail-17?clamp((4-(r-g))/8,0,1)*clamp((6-(r-b))/12,0,1):0;
-        const olive=faceView&&Y>tail-25&&Math.abs(X-center)<17?clamp((8-(r-g))/8,0,1)*clamp((g-b-8)/15,0,1):0;
-        a=Math.round(a*(1-Math.max(skin,neck,denim,olive)));
+        let protect;
+        if(fit?.collar){
+          // Beneath the face is a narrow strip of the original
+          // collar. Respect both the skin and the olive undershirt.
+          const inOpening=X>49&&X<88;
+          const skin=inOpening?clamp((r-110)/31,0,1)*clamp((r-g-19)/15,0,1):0;
+          const tee=inOpening&&Y>60?clamp((16-(r-g))/12,0,1)*clamp((g-b-6)/13,0,1):0;
+          protect=Math.max(skin,tee);
+        }else{
+          const edge=Math.abs(X-center);
+          const nearCuff=fit?.seated?
+            Y>111&&(X<shape[20][0]+8||X>shape[12][0]-13||
+              (Y>shape[12][1]&&X>shape[14][0]-13)):
+            Y>111&&(faceView?edge>(Y<126?34:27):Math.min(X-minX,maxX-X)<(maxX-minX)*.22);
+          const skin=nearCuff?clamp((r-153)/21,0,1)*clamp((r-g-22)/12,0,1):0;
+          const neck=faceView&&Y<=collarY+4&&Math.abs(X-collarX)<15?clamp((14-(r-g))/9,0,1):0;
+          const denim=Y>tail-17?clamp((4-(r-g))/8,0,1)*clamp((6-(r-b))/12,0,1):0;
+          const olive=faceView&&Y>tail-25&&Math.abs(X-center)<17?clamp((8-(r-g))/8,0,1)*clamp((g-b-8)/15,0,1):0;
+          protect=Math.max(skin,neck,denim,olive);
+        }
+        a=Math.round(a*(1-protect));
         blend[i]=a;
         if(a>145){run+=l;count++;}
       }
@@ -223,6 +237,9 @@ function recolorShirt(tile,makeCanvas,shape,outfit,xOffset=0,yOffset=0,faceView=
   }
   const color=outfit.color.match(/.{2}/g).map(x=>parseInt(x,16));
   const mean=.30*color[0]+.56*color[1]+.14*color[2],pattern=outfit.pattern;
+  const peak=Math.max(...color),intensity=clamp((peak-Math.min(...color)-148)/95,0,1);
+  const roof=mix(232,206,intensity),scale=peak>roof?roof/peak:1;
+  const weaveLift=20*intensity;
   const integral=(a,x0,y0,x1,y1)=>a[y1*stride+x1]-a[y1*stride+x0]-a[y0*stride+x1]+a[y0*stride+x0];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x,a=blend[i]/255;if(!a)continue;
@@ -239,10 +256,21 @@ function recolorShirt(tile,makeCanvas,shape,outfit,xOffset=0,yOffset=0,faceView=
       if(pattern==='checks')shift=19*stripe(u)+22*stripe(v)-12;
     }
     const brightness=clamp((L-48)/68,.04,1.5),light=(brightness-.66)*(mean*.64+35)+shift;
-    const strength=pattern==='plaid'?.88:.97;
-    for(let k=0;k<3;k++)d[p+k]=mix(d[p+k],color[k]+light, a*strength);
+    const strength=pattern==='plaid'?.92:.985;
+    for(let k=0;k<3;k++)d[p+k]=mix(d[p+k],clamp(color[k]*scale+light+(1-color[k]/255)*weaveLift,0,248),a*strength);
   }
   ctx.putImageData(data,0,0);return tile;
+}
+const collarFabric=[[17,76],[24,66],[40,60],[47,57],[53,53],[58,52],[60,60],
+  [67,65],[72,65],[78,61],[80,54],[84,53],[90,58],[102,63],[116,68],[124,76]];
+function shadeSeatedCollar(dye,head){
+  if(!dye||!head)return head;
+  if(dye.collars.has(head))return dye.collars.get(head);
+  const tile=dye.makeCanvas(head.width,head.height);
+  tile.getContext('2d',{willReadFrequently:true}).drawImage(head,0,0);
+  recolorShirt(tile,dye.makeCanvas,collarFabric,dye.outfit,0,0,true,{center:70,collarY:62,tail:162,collar:true});
+  dye.collars.set(head,tile);
+  return tile;
 }
 function shirtFrame(frame,outfit,makeCanvas){
   if(!outfit||frame.viewIndex==null)return frame;
@@ -265,7 +293,7 @@ function shirtTile(atlas,kind,index,dye,shoulder=null){
     g.clearRect(30,0,58,44);
     g.drawImage(shoulder,58*(index%columns),44*Math.floor(index/columns),58,44,30,0,58,44);
   }
-  recolorShirt(tile,dye.makeCanvas,seatedShirtShape(kind,index),dye.outfit,0,66);
+  recolorShirt(tile,dye.makeCanvas,seatedShirtShape(kind,index),dye.outfit,0,66,true,{seated:true});
   dye.cache.set(key,tile);
   return tile;
 }
@@ -834,9 +862,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
             face=seatedHeads[returning<66?5:returning<165?4:3];
           }
         }
-        restBack(c,frames[0],face,activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT,dye);
+        restBack(c,frames[0],shadeSeatedCollar(dye,face),activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT,dye);
       }
-      else if(descent)videoDescent(c,frames[0],headSprite,activeShoes,descent,planted,x,actorY,scale,videoT,dye);
+      else if(descent)videoDescent(c,frames[0],shadeSeatedCollar(dye,headSprite),activeShoes,descent,planted,x,actorY,scale,videoT,dye);
       else articulatedSit(c,shoeFrame(0),seat,sitTile,x,actorY,scale,sitT);
       return;
     }
@@ -926,7 +954,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   document.addEventListener('visibilitychange',setIdle);quiet.addEventListener?.('change',setIdle);
   resize();setIdle();
   bindShirtPalette(shirtPalette,outfit=>{
-    dye=outfit?{outfit,makeCanvas,cache:new Map()}:null;
+    dye=outfit?{outfit,makeCanvas,cache:new Map(),collars:new WeakMap()}:null;
     variants=new Map();
     redraw(performance.now());
   });
