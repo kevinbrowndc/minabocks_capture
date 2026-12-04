@@ -160,10 +160,31 @@ function isolateAngles(atlas,makeCanvas){
     return patch;
   });
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null){
+// One fixed backdrop behind the avatar. Fill the plain edges rather than tiling the room.
+function paintCouch(tile,art,w,h,x,y,size){
+  const k=Math.max(1,w/1400,h/1400);
+  tile.width=Math.ceil(w/k);tile.height=Math.ceil(h/k);
+  const g=tile.getContext('2d');g.scale(tile.width/w,tile.height/h);
+  const ah=size*1.05,aw=ah*art.width/art.height;
+  const end=y-size*.109, top=end-ah, left=x-aw/2, right=left+aw;
+  const iw=art.width,ih=art.height;
+  if(end<=0)return;
+  const xs=[0,Math.round(iw*.125),Math.round(iw*.875),iw];
+  const ys=[0,Math.round(ih*.15),ih];
+  const xTo=[Math.min(0,left),left+aw*xs[1]/iw,left+aw*xs[2]/iw,Math.max(w,right)];
+  const yTo=[Math.min(0,top),top+ah*ys[1]/ih,end];
+  for(let j=0;j<2;j++)for(let i=0;i<3;i++){
+    g.drawImage(art,xs[i],ys[j],xs[i+1]-xs[i],ys[j+1]-ys[j],
+      xTo[i],yTo[j],xTo[i+1]-xTo[i]+(i<2?.35:0),yTo[j+1]-yTo[j]+(j===0?.35:0));
+  }
+  const fade=size*.071, f=g.createLinearGradient(0,end-fade,0,end);
+  f.addColorStop(0,'transparent');f.addColorStop(1,'black');
+  g.globalCompositeOperation='destination-out';g.fillStyle=f;g.fillRect(0,end-fade,w,fade+1);
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
-  const floor=makeCanvas(1,1),glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
+  const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
   const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas);
   let mode=null,initial=null,pinch=null;
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
@@ -174,8 +195,13 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null){
     const size=base*view.zoom,scale=size/frame.foot;
     const x=w/2+view.x,y=(h+size)*.5+view.y;
     const key=[w,h,x,y,size].join('/');
-    if(key!==floorKey){floorInfo=renderFloor(floor,w,h,y,x,size);floorKey=key;}
+    if(key!==floorKey){
+      floorInfo=renderFloor(floor,w,h,y,x,size);
+      if(room)paintCouch(room,backdrop,w,h,x,y,size);
+      floorKey=key;
+    }
     if(floorInfo)c.drawImage(floor,0,floorInfo.start,w,floorInfo.height);
+    if(room)c.drawImage(room,0,0,w,h);
     const shadowWidth=Math.max(3,image.width*scale*.39),shadowHeight=Math.max(2,size*.018);
     c.save();c.translate(x,y-1);c.scale(shadowWidth,shadowHeight);
     const shade=c.createRadialGradient(0,0,0,0,0,1);
@@ -283,15 +309,15 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),backdrop,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles);}
+    try{const {frames,headAngles,backdrop}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
