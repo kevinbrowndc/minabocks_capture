@@ -361,7 +361,7 @@ function videoDescent(c,frame,head,shoes,atlas,planted,x,ground,scale,progress){
 }
 // The existing landing is unchanged. Ease the upper body into the backrest
 // afterwards while retaining the exact pelvis, shoes and original face.
-function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
+function restBack(c,frame,head,shoes,atlas,shoulder,arms,x,ground,scale,progress){
   const i=Math.round(clamp(progress,0,1)*19),t=swingEase(i/19),top=ground-252*scale;
   const col=i%5,row=Math.floor(i/5),left=x-94*scale;
   const part=(a,sx,sy,w,h,dx,dy)=>c.drawImage(a,sx,sy,w,h,left+dx*scale,top+dy*scale,w*scale,h*scale);
@@ -369,9 +369,15 @@ function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
     // Replace this rectangle, don't overlay it: the old silhouette is not drawn.
     part(atlas,188*col,252*row+66,30,44,0,66);
     part(atlas,188*col+88,252*row+66,100,44,88,66);
-    part(atlas,188*col,252*row+110,188,125,0,110);
     part(shoulder,58*col,44*row,58,44,30,66);
-  }else part(atlas,188*col,252*row+66,188,169,0,66);
+  }else part(atlas,188*col,252*row+66,188,44,0,66);
+  if(arms&&i>3){
+    part(atlas,188*col+78,252*row+110,26,74,78,110);
+    part(atlas,188*col+182,252*row+110,6,74,182,110);
+    part(arms,156*col,74*row,78,74,0,110);
+    part(arms,156*col+78,74*row,78,74,104,110);
+    part(atlas,188*col,252*row+184,188,51,0,184);
+  }else part(atlas,188*col,252*row+110,188,125,0,110);
   drawSneakers(c,shoes,x,ground,scale,1);
   c.save();
   c.translate(x+mix(-4,-12,t)*scale,top+(65+mix(0,5,t))*scale);
@@ -379,7 +385,7 @@ function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
   c.drawImage(head,-frame.anchor*scale,-65*scale,head.width*scale,head.height*scale);
   c.restore();
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,arms=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -457,8 +463,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       shadow(x,actorY-size*.205,Math.max(3,size*.122),Math.max(2,size*.022),.67*swingEase(clamp((sitT-.36)/.64,0,1)));
       if(settledAtlas&&headSprite&&settleT>0){
         const touch=swingEase(clamp((settleT-.45)/.55,0,1));
-        if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
-        restBack(c,frames[0],seatedCue?seatedHeads[headIndex]:headSprite,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
+        if(touch>0)shadow(x-(arms?72-5*touch:72)*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
+        restBack(c,frames[0],seatedCue?seatedHeads[headIndex]:headSprite,shoes,settledAtlas,shoulder,arms,x,actorY,scale,settleT);
       }
       else if(descent)videoDescent(c,frames[0],headSprite,shoes,descent,planted,x,actorY,scale,videoT);
       else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
@@ -566,15 +572,15 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),backdrop,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,arms]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),imageAt('./couch-arms.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),backdrop,arms:arms?.width===780&&arms?.height===296?arms:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,arms}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,arms);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
