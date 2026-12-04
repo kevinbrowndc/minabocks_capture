@@ -305,9 +305,14 @@ function articulatedSit(c,frame,seat,tile,x,ground,scale,t){
 // single registered body pose; the original head is never redrawn.
 const descentAnchors=[[343.0,0.0],[342.486,-0.129],[341.035,-0.491],[338.784,-1.054],[335.871,-1.782],[332.431,-2.642],[328.603,-3.599],[324.522,-4.619],[320.327,-5.668],[316.153,-6.712],[312.138,-7.715],[308.419,-8.645],[305.133,-9.467],[302.417,-10.146],[300.407,-10.648],[299.241,-10.94],[298.919,-10.979],[297.697,-10.66],[295.194,-10.007],[291.654,-9.084],[287.323,-7.954],[282.444,-6.681],[277.262,-5.329],[272.021,-3.962],[266.966,-2.643],[262.341,-1.437],[258.391,-0.406],[255.36,0.384],[253.492,0.872],[252.776,1.0],[251.938,1.0],[252.044,1.0],[253.0,1.0]];
 const plantedAnchors=[[299,-11.0],[299,-10.965],[298,-10.862],[297,-10.699],[296,-10.481],[294,-10.215],[292,-9.906],[289,-9.561],[287,-9.185],[284,-8.785],[281,-8.367],[278,-7.936],[276,-7.5],[273,-7.064],[270,-6.633],[267,-6.215],[264,-5.815],[262,-5.439],[259,-5.094],[257,-4.785],[255,-4.519],[254,-4.301],[253,-4.138],[252,-4.035],[252,-4.0]];
-function originalHead(frame,makeCanvas){
+function originalHead(frame,makeCanvas,angleArt=null){
   const tile=makeCanvas(frame.base.width,75),g=tile.getContext('2d');
-  g.drawImage(frame.base,0,0,frame.base.width,75,0,0,frame.base.width,75);
+  if(angleArt){
+    // Re-register the same approved turn drawing to the original head's
+    // canvas. The seated neck, shoulders and shoes are separate layers.
+    const k=frame.rawScale;
+    g.drawImage(angleArt,(84-frame.srcX)*k,(12-frame.srcY)*k,190*k,114*k);
+  }else g.drawImage(frame.base,0,0,frame.base.width,75,0,0,frame.base.width,75);
   const feather=g.createLinearGradient(0,65,0,74);
   feather.addColorStop(0,'transparent');feather.addColorStop(1,'black');
   g.globalCompositeOperation='destination-out';g.fillStyle=feather;g.fillRect(0,65,tile.width,10);
@@ -379,6 +384,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
   const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(seatWidth,348):null,headSprite=descent?originalHead(frames[0],makeCanvas):null,shoes=descent?originalSneakers(frames[0],makeCanvas):null;
+  const seatedHeads=headSprite&&anglePatches?anglePatches.map(art=>originalHead(frames[0],makeCanvas,art)):null;
   let mode=null,initial=null,pinch=null,position=0,seated=false;
   let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
   const cancelWalk=(now)=>{
@@ -408,6 +414,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       walkAt=Infinity;position=approachDepth;angle=0;seated=!!seat;
       if(walkButton){walkButton.disabled=false;if(seat)walkButton.textContent="Replay";}
     }
+    const canLook=!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
+    const seatedCue=walkButton?glance(now,canLook):0;
+    const headIndex=seatedCue<0?seatedCue+3:seatedCue+2;
     const sitT=seated?1:seat&&walkAt!==Infinity?sitProgress(now-walkAt):0;
     const videoT=seated?1:clamp((now-walkAt-sitStart)/sitDuration,0,1);
     const settleT=seated?1:clamp((now-walkAt-sitStart-sitDuration)/settleDuration,0,1);
@@ -449,13 +458,13 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(settledAtlas&&headSprite&&settleT>0){
         const touch=swingEase(clamp((settleT-.45)/.55,0,1));
         if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
-        restBack(c,frames[0],headSprite,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
+        restBack(c,frames[0],seatedCue?seatedHeads[headIndex]:headSprite,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
       }
       else if(descent)videoDescent(c,frames[0],headSprite,shoes,descent,planted,x,actorY,scale,videoT);
       else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
       return;
     }
-    const cue=anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
+    const cue=!walkButton&&anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
     const left=x-frame.anchor*scale,top=actorY-frame.foot*scale;
     if(cue){
       const index=cue<0?cue+3:cue+2,rawToScreen=frame.rawScale*scale;
