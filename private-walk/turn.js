@@ -409,7 +409,29 @@ function speakingHead(base,makeCanvas,t,memo){
   }
   memo.set(k,tile);return tile;
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null){
+// Use the Archive's official streaming player and its untouched track order.
+const liveShowEmbed='https://archive.org/embed/gd1971-08-06.sbd.miller.96541.sbeok.flac16?playlist=1&autoplay=1';
+function concertPlayer(panel){
+  if(!panel)return null;
+  const mount=panel.querySelector('[data-concert-player]');
+  const close=()=>{
+    if(panel.hidden)return;
+    panel.hidden=true;mount.replaceChildren();
+  };
+  panel.querySelector('[data-concert-close]')?.addEventListener('click',close);
+  return {
+    open(){
+      panel.hidden=false;
+      const frame=document.createElement('iframe');
+      frame.title='Internet Archive concert player';
+      frame.allow='autoplay';
+      frame.referrerPolicy='no-referrer';
+      frame.src=liveShowEmbed;
+      mount.replaceChildren(frame);
+    },close
+  };
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -430,11 +452,16 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     line.pause();speaking=false;updateSpeech();
   };
   if(line&&speakButton){
-    line.addEventListener('ended',finishLine);
+    line.addEventListener('ended',()=>{
+      const finished=speaking&&seated;
+      finishLine();
+      if(finished)concert?.open();
+    });
     line.addEventListener('error',finishLine);
     speakButton.addEventListener('click',()=>{
       if(!seated||speaking||!seatedHeads||!settledAtlas)return;
       try{
+        concert?.close();
         line.currentTime=0;speaking=true;updateSpeech();
         line.play()?.catch(finishLine);
         redraw(performance.now());
@@ -458,7 +485,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     walkButton.addEventListener('click',()=>{
       if(!backdrop)return;
       const now=performance.now();
-      stopLine();position=0;angle=0;seated=false;
+      concert?.close();stopLine();position=0;angle=0;seated=false;
       if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;if(seat)walkButton.textContent="Replay";}
       else {walkAt=now+280;walkButton.disabled=true;}
       updateSpeech();redraw(now);
@@ -642,10 +669,10 @@ async function openSprite(value,line){
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),concert=concertPlayer(document.querySelector('[data-concert]'));let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line}=await openSprite(key.trim(),audio);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line}=await openSprite(key.trim(),audio);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
