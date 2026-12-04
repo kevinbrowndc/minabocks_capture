@@ -46,7 +46,7 @@ function artFrames(img,makeCanvas){
     const k=.68,s=makeCanvas(Math.round(boxW*k),Math.round(boxH*k)),c=s.getContext('2d',{willReadFrequently:true});
     c.drawImage(full,gx,gy,boxW,boxH,0,0,s.width,s.height);
     const points=guides[i].map(([ex,hx,ey,hy])=>[(ex-x0-gx)*k,(hx-x0-gx)*k,(ey-y0-gy)*k,(hy-y0-gy)*k]);
-    return {base:s,pixels:c.getImageData(0,0,s.width,s.height),points,foot:(shoeBottom-gy+1)*k,
+    return {base:s,pixels:c.getImageData(0,0,s.width,s.height),points,srcX:x0+gx,srcY:y0+gy,rawScale:k,foot:(shoeBottom-gy+1)*k,
       anchor:(left+(right-left)/2-gx)*k,sprites:new Map()};
   });
 }
@@ -131,11 +131,40 @@ function renderFloor(tile,w,h,ground,origin,scale){
   ctx.putImageData(pixels,0,0);
   return {start,height};
 }
-function scene(canvas,frames,makeCanvas,toolbar){
+// Same timing and level poses as the approved preview. Times are 24fps units.
+const glanceTrack=[[0,0],[3,-1],[6,-2],[9,-3],[20,-2],[23,-1],[26,0],
+  [50,1],[53,2],[56,3],[67,2],[70,1],[73,0]];
+const glanceEnd=73*1000/24;
+function approvedPose(ms){
+  if(ms<0||ms>=glanceEnd)return 0;
+  const frame=ms*24/1000;
+  for(let i=glanceTrack.length-1;i>=0;i--)if(frame>=glanceTrack[i][0])return glanceTrack[i][1];
+  return 0;
+}
+function occasionalGlance(now,random=Math.random){
+  let next=now+9000+random()*6000,watching=true;
+  return (time,frontal)=>{
+    if(!frontal){watching=false;return 0;}
+    if(!watching){watching=true;next=time+9000+random()*6000;}
+    if(time>=next+glanceEnd)next=time+26000+random()*22000;
+    return approvedPose(time-next);
+  };
+}
+function isolateAngles(atlas,makeCanvas){
+  if(!atlas)return null;
+  const source=makeCanvas(570,228),g=source.getContext('2d');
+  g.drawImage(atlas,0,0);
+  return Array.from({length:6},(_,i)=>{
+    const patch=makeCanvas(190,114);
+    patch.getContext('2d').putImageData(g.getImageData(190*(i%3),114*Math.floor(i/3),190,114),0,0);
+    return patch;
+  });
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
-  const floor=makeCanvas(1,1);let floorInfo=null,floorKey='';
-  const pointers=new Map();
+  const floor=makeCanvas(1,1),glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
+  const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas);
   let mode=null,initial=null,pinch=null;
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
   const reset=toolbar?.querySelector('[data-zoom="reset"]');
@@ -152,7 +181,15 @@ function scene(canvas,frames,makeCanvas,toolbar){
     const shade=c.createRadialGradient(0,0,0,0,0,1);
     shade.addColorStop(0,'rgba(22,16,12,.57)');shade.addColorStop(1,'rgba(22,16,12,0)');
     c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
-    c.drawImage(image,x-frame.anchor*scale,y-frame.foot*scale,image.width*scale,image.height*scale);
+    const cue=anglePatches&&!quiet.matches?glance(now,whichView(angle)===0&&!pointers.size):0;
+    const left=x-frame.anchor*scale,top=y-frame.foot*scale;
+    if(cue){
+      const index=cue<0?cue+3:cue+2,rawToScreen=frame.rawScale*scale;
+      const cut=Math.min(image.height,Math.max(0,(126-frame.srcY)*frame.rawScale));
+      c.drawImage(anglePatches[index],
+        left+(84-frame.srcX)*rawToScreen,top+(12-frame.srcY)*rawToScreen,190*rawToScreen,114*rawToScreen);
+      c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
+    }else c.drawImage(image,left,top,image.width*scale,image.height*scale);
   }
   function show(next){
     view=next;
@@ -237,20 +274,24 @@ function decodeKey(value){
 }
 async function openSprite(value){
   const bytes=decodeKey(value),key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
-  const res=await fetch('./turn-subtle.enc',{referrerPolicy:'no-referrer'});
-  if(!res.ok)throw Error('Asset unavailable.');
-  const packed=new Uint8Array(await res.arrayBuffer());
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
-  const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
-  try {const img=new Image();img.src=url;await img.decode();return artFrames(img,makeCanvas);}
-  finally{URL.revokeObjectURL(url);}
+  async function imageAt(path){
+    const res=await fetch(path,{referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error('Asset unavailable.');
+    const packed=new Uint8Array(await res.arrayBuffer());
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
+    const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
+    try {const img=new Image();img.src=url;await img.decode();return img;}
+    finally {URL.revokeObjectURL(url);}
+  }
+  const [sprite,headAngles]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const frames=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar);}
+    try{const {frames,headAngles}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
