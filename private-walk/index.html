@@ -9,10 +9,8 @@
 <style>
 :root{color-scheme:light;background:#f6ebd6;color:#4b3c2e;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}form{position:relative;width:min(400px,calc(100% - 40px));padding:24px;border:1px solid #cbb69e;border-radius:10px;background:#fbf0df}h1{font-size:1.15rem;margin:0 0 12px}p{font-size:.9rem;margin:0 0 13px}input,button{font:inherit}input{width:100%;background:#fff9f0;margin:5px 0 12px;padding:9px;border:1px solid #b6a086;border-radius:6px}button{background:#4b3c2e;color:#fff9f0;border:0;border-radius:6px;padding:7px 13px}canvas:active{cursor:grabbing}canvas:focus-visible{outline:2px solid #9c7a5e;outline-offset:-4px}form[hidden],canvas[hidden]{display:none}#status{margin:10px 0 0}[role=status]:empty{display:none}
 .viewZoom{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:4px;align-items:center;border:1px solid #cbb69e;background:#f9eedc;border-radius:9px;padding:4px;box-shadow:0 2px 13px #3b2a1510}.viewZoom[hidden]{display:none}.viewZoom button{min-width:38px;min-height:38px;color:#4b3c2e;background:transparent;padding:4px 6px;cursor:pointer;font-variant-numeric:tabular-nums}.viewZoom button:hover:enabled{background:#ecdbc2}.viewZoom button:disabled{opacity:.45;cursor:default}.viewZoom button:focus-visible{outline:2px solid #9c7a5e;outline-offset:1px}.viewActions{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:7px;max-width:95vw}.viewWalk{white-space:nowrap;box-shadow:0 2px 12px #23180e45;cursor:pointer}.viewWalk:disabled{opacity:.55;cursor:default}.viewWalk:focus-visible{outline:2px solid #f9eedc;outline-offset:2px}
-.concert{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 49px);transform:translateX(-50%);width:min(420px,calc(100% - 24px));display:flex;align-items:center;gap:6px;background:#faefdd;color:#4b3c2e;border:1px solid #cbb69e;border-radius:8px;padding:5px 7px;box-shadow:0 3px 16px #281b1533}
-.concert[hidden],.concert button[hidden]{display:none}.concert div{flex:1;min-width:0;display:grid;gap:1px}.concert strong{font-size:.78rem;line-height:1.2}.concert span{font-size:.7rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.concert button,.concert a{font-size:.73rem;padding:6px 7px;white-space:nowrap}.concert button{cursor:pointer}.concert a{color:#513d30}
 </style>
-<script src="./turn.js?v=25" defer></script>
+<script src="./turn.js?v=26" defer></script>
 </head><body>
 <canvas hidden tabindex="0" aria-label="Kevin on the dark wood floor and couch. Swipe, scroll, or use left and right arrows to rotate. Pinch or use the zoom controls to zoom."></canvas>
 <div class="viewZoom" role="group" aria-label="Viewer zoom" hidden>
@@ -22,10 +20,6 @@
 </div>
 <div class="viewActions"><button class="viewWalk" type="button" data-walk hidden>Walk and sit</button><button class="viewWalk" type="button" data-speak hidden disabled>Speak</button></div>
 <audio data-line preload="auto" hidden></audio>
-<section class="concert" data-concert aria-label="Concert playback" hidden>
-<div><strong>Grateful Dead · Hollywood Palladium</strong><span data-concert-status role="status"></span></div>
-<button type="button" data-concert-toggle>Pause</button><button type="button" data-concert-close aria-label="Stop concert">Stop</button>
-<a href="https://archive.org/details/gd1971-08-06.sbd.miller.96541.sbeok.flac16" target="_blank" rel="noopener noreferrer">Archive</a>
-</section>
+
 <form hidden><h1>Private 360° viewer</h1><p>Open your private link to see the viewer, or enter its access code.</p><label for="key">Access code</label><input id="key" type="password" autocomplete="off" spellcheck="false" required><button type="submit">Open</button><p id="status" role="status"></p></form>
 </body></html>

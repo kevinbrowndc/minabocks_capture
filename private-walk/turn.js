@@ -413,60 +413,25 @@ function speakingHead(base,makeCanvas,t,memo){
 // player. A single media element serves the voice and concert, so the
 // original Speak gesture authorizes the continuous queue.
 const concertTracks=[["Bertha","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t01.mp3"],["Playing In The Band","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t02.mp3"],["Loser","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t03.mp3"],["Mr. Charlie","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t04.mp3"],["El Paso","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t05.mp3"],["Cumberland Blues","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t06.mp3"],["Brokedown Palace","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t07.mp3"],["Me And Bobby McGee","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t08.mp3"],["Hard To Handle","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t09.mp3"],["Casey Jones","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d1t10.mp3"],["Saint Stephen","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t01.mp3"],["Truckin' ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t02.mp3"],["Drums ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t03.mp3"],["The Other One ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t04.mp3"],["Me And My Uncle ->","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t05.mp3"],["The Other One","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t06.mp3"],["Deal","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t07.mp3"],["Sugar Magnolia","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t08.mp3"],["Morning Dew","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d2t09.mp3"],["Turn On Your Lovelight","/download/gd1971-08-06.sbd.miller.96541.sbeok.flac16/gd71-08-06d3t01.mp3"]];
-function concertPlayer(panel,audio){
-  if(!panel||!audio)return null;
-  const lineURL=audio.src,status=panel.querySelector('[data-concert-status]');
-  const toggle=panel.querySelector('[data-concert-toggle]');
-  let index=-1,generation=0,failed=false;
+function concertPlayer(audio){
+  if(!audio)return null;
+  const lineURL=audio.src;
+  let index=-1,generation=0;
   const active=()=>index>=0;
-  function update(){
-    if(!active())return;
-    toggle.textContent=audio.paused?'Play':'Pause';
-    toggle.setAttribute('aria-label',audio.paused?'Play concert':'Pause concert');
-  }
-  function failedStream(){
-    if(!active())return;
-    failed=true;status.textContent='Stream unavailable. Open on Archive.';update();
-  }
-  function play(){
-    if(!active())return;
-    const token=generation;
-    const rejected=err=>{
-      if(token!==generation||!active())return;
-      if(err?.name==='NotAllowedError')status.textContent='Tap Play to hear the show';
-      else if(err?.name!=='AbortError')failedStream();
-      update();
-    };
-    try{audio.play()?.catch(rejected);}catch(err){rejected(err);}
-  }
-  function track(next){
-    if(next>=concertTracks.length){
-      close();panel.hidden=false;status.textContent='Show finished';
-      toggle.hidden=true;return;
-    }
-    generation++;index=next;failed=false;toggle.hidden=false;panel.hidden=false;
-    status.textContent=(index+1)+' / '+concertTracks.length+' · '+concertTracks[index][0];
-    audio.src=new URL(concertTracks[index][1],'https://archive.org').href;
-    update();play();
-  }
   function close(){
-    panel.hidden=true;
     if(!active())return;
-    generation++;index=-1;failed=false;
+    generation++;index=-1;
     audio.pause();audio.src=lineURL;
   }
-  toggle.addEventListener('click',()=>{
-    if(!active())return;
-    if(failed){track(index);return;}
-    if(audio.paused)play();else audio.pause();
-  });
-  panel.querySelector('[data-concert-close]')?.addEventListener('click',close);
-  audio.addEventListener('playing',()=>{
-    if(!active())return;
-    status.textContent=(index+1)+' / '+concertTracks.length+' · '+concertTracks[index][0];update();
-  });
-  audio.addEventListener('pause',update);
-  return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream};
+  function track(next){
+    if(next>=concertTracks.length){close();return;}
+    const token=++generation;
+    index=next;
+    audio.src=new URL(concertTracks[index][1],'https://archive.org').href;
+    const failed=()=>{if(token===generation)close();};
+    try{audio.play()?.catch(failed);}catch{failed();}
+  }
+  return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close};
 }
 function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -713,7 +678,7 @@ async function start(){
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line}=await openSprite(key.trim(),audio);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(document.querySelector('[data-concert]'),line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line}=await openSprite(key.trim(),audio);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
