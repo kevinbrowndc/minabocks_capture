@@ -238,42 +238,61 @@ function rearFootfall(frame,action,makeCanvas){
 }
 // The seated body is alternate art; the face and glasses stay the actual
 // original frontal sprite, sampled unscaled in character coordinates.
-const sitStart=4000,sitDuration=1000,sitHeight=263,sitCrop=66;
+const sitStart=4030,sitDuration=1260,sitHeight=253,sitCrop=66,seatHip=164,seatKnee=196,seatWidth=188;
 function sitProgress(elapsed){
   const u=clamp((elapsed-sitStart)/sitDuration,0,1);
-  return u*u*(3-2*u);
+  if(u<.22)return .12*swingEase(u/.22);
+  if(u<.84)return .12+.89*swingEase((u-.22)/.62);
+  return 1+.01*(1-swingEase((u-.84)/.16));
 }
 function articulatedSit(c,frame,seat,tile,x,ground,scale,t){
-  const stand=frame.base,bodyHeight=mix(frame.foot,sitHeight,t);
-  const top=ground-bodyHeight*scale,cut=sitCrop,hip=180;
-  const knee=mix(253,199,t),sitKnee=199;
+  const stand=frame.base,bodyHeight=mix(frame.foot,sitHeight,t),shape=Math.min(1,t),cx=seatWidth/2;
+  const top=ground-bodyHeight*scale,cut=sitCrop,hip=mix(180,seatHip,shape);
+  const knee=mix(253,seatKnee,shape);
+  // Leading with the shoulders and shifting weight before settling into the cushion.
+  const lean=3.8*Math.sin(Math.PI*Math.min(1,shape/.86))* Math.max(0,1-shape*.52);
+  const seatWeight=.9*swingEase(shape),headOffset=lean+seatWeight;
   const g=tile.getContext('2d');
   g.clearRect(0,0,tile.width,tile.height);
-  const rows=(img,source,goal,left)=>{
+  const footOut=swingEase(clamp((shape-.038)/.51,0,1));
+  const rows=(img,source,goal,left,isSeated)=>{
     for(let i=1;i<source.length;i++){
-      const sy=source[i-1],dy=goal[i-1];
-      g.drawImage(img,0,sy,img.width,source[i]-sy,left,dy,img.width,goal[i]-dy);
+      const sy=source[i-1],dy=goal[i-1],sh=source[i]-sy,dh=goal[i]-dy;
+      if(i===1){g.drawImage(img,0,sy,img.width,sh,left+headOffset,dy,img.width,dh);continue;}
+      const center=Math.floor(img.width/2);
+      const f=(isSeated?footOut-1:footOut)*20;
+      const lower=i===3,N=lower?14:7;
+      for(let j=0;j<N;j++){
+        const phase=j/N,weight=lower?mix(.54,1,phase):phase*.54;
+        const sx=(lower?0:headOffset*.45)*(1-phase);
+        const shift=weight*f,v=dy+dh*phase,strip=sy+sh*phase;
+        if(!lower)g.drawImage(img,0,strip,img.width,sh/N,left+sx-shift,v,img.width+shift*2,dh/N+.05);
+        else{
+          g.drawImage(img,0,strip,center,sh/N,left-shift,v,center,dh/N+.05);
+          g.drawImage(img,center,strip,img.width-center,sh/N,left+center+shift,v,img.width-center,dh/N+.05);
+        }
+      }
     }
   };
   const goal=[cut,hip,knee,bodyHeight];
-  const blend=swingEase(clamp((t-.42)/.25,0,1)),left=80-frame.anchor;
+  const blend=swingEase(clamp((shape-.31)/.41,0,1)),left=cx-frame.anchor;
   if(blend<1){
     g.save();g.globalAlpha=1-blend;
-    rows(stand,[cut,hip,253,frame.foot],goal,left);g.restore();
+    rows(stand,[cut,180,253,frame.foot],goal,left,false);g.restore();
   }
   if(blend>0){
     // Combine the two opaque interiors before compositing onto the room.
     g.save();g.globalCompositeOperation='lighter';g.globalAlpha=blend;
-    rows(seat,[cut,hip,sitKnee,sitHeight],goal,0);g.restore();
+    rows(seat,[cut,seatHip,seatKnee,sitHeight],goal,0,true);g.restore();
   }
-  c.drawImage(tile,x-80*scale,top,tile.width*scale,tile.height*scale);
-  c.drawImage(stand,0,0,stand.width,cut,x-frame.anchor*scale,top,stand.width*scale,cut*scale);
+  c.drawImage(tile,x-cx*scale,top,tile.width*scale,tile.height*scale);
+  c.drawImage(stand,0,0,stand.width,cut,x+(headOffset-frame.anchor)*scale,top,stand.width*scale,cut*scale);
 }
 function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
-  const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(160,348):null;
+  const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(seatWidth,348):null;
   let mode=null,initial=null,pinch=null,position=0,seated=false;
   let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
   const cancelWalk=(now)=>{
@@ -334,7 +353,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       }
     }else shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
     if(sitT>0){
-      shadow(x,actorY-size*.174,Math.max(3,size*.14),Math.max(2,size*.024),.58*sitT);
+      shadow(x,actorY-size*.205,Math.max(3,size*.122),Math.max(2,size*.022),.67*swingEase(clamp((sitT-.36)/.64,0,1)));
       articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
       return;
     }
@@ -440,8 +459,8 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-seat.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),backdrop,seat:seat?.width===160&&seat?.height===264?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop,seat]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-relaxed.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),backdrop,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
