@@ -181,18 +181,99 @@ function paintCouch(tile,art,w,h,x,y,size){
   f.addColorStop(0,'transparent');f.addColorStop(1,'black');
   g.globalCompositeOperation='destination-out';g.fillStyle=f;g.fillRect(0,end-fade,w,fade+1);
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null){
+// Two discrete footfalls, with one foot fixed while the other swings.
+const approachDepth=.186,approachEnd=3800;
+const swingEase=t=>t*t*(3-2*t);
+function couchApproach(ms){
+  if(ms<0)return null;
+  if(ms<780)return {angle:4*swingEase(ms/780),depth:0};
+  if(ms<1060)return {angle:4,depth:0};
+  if(ms<2600){
+    const step=ms<1830?0:1;
+    const t=clamp((ms-(1060+step*770))/770,0,1);
+    const phase=Math.round(t*18)/18;
+    const z=swingEase(phase)*approachDepth;
+    const lift=Math.sin(phase*Math.PI)**1.25*.029;
+    const left=step===0?z:approachDepth,right=step===0?0:z;
+    const depth=(left+right)/2;
+    return {angle:4,depth,left,right,lift,step,phase};
+  }
+  if(ms<2890)return {angle:4,depth:approachDepth};
+  return {angle:4+4*swingEase(clamp((ms-2890)/(approachEnd-2890),0,1)),depth:approachDepth};
+}
+// Articulated rear pose: the hip stays attached, the knee flexes, and the
+// shoe follows a separate path without rotating the entire leg or torso.
+function rearFootfall(frame,action,makeCanvas){
+  if(action.step==null)return frame.base;
+  const key=action.step*19+Math.round(action.phase*18);
+  const cache=frame.walk??=new Map();
+  if(cache.has(key))return cache.get(key);
+  const w=frame.base.width,h=frame.base.height;
+  const out=makeCanvas(w,h+45),c=out.getContext('2d');
+  const pix=c.createImageData(w,h+45),src=frame.pixels.data,d=pix.data;
+  const hip=193,knee=256,ankle=320,sole=frame.foot;
+  const normal=1-action.depth*.48;
+  for(let y=0;y<h+45;y++)for(let x=0;x<w;x++){
+    let ox=x,oy=y;
+    if(y>hip){
+      const side=x>=frame.anchor?1:0;
+      const swinging=side===action.step;
+      const ground=side?action.right:action.left;
+      const footDelta=(action.depth-ground-(swinging?action.lift:0))*sole/normal;
+      const raised=swinging?Math.sin(Math.PI*action.phase):0;
+      const hipY=hip,kneeY=knee+footDelta*.42-raised*2.5,ankleY=ankle+footDelta;
+      oy=y<=kneeY?mix(hip,knee,(y-hipY)/(kneeY-hipY)):
+        y<=ankleY?mix(knee,ankle,(y-kneeY)/(ankleY-kneeY)):ankle+y-ankleY;
+      const bend=clamp((oy-hip)/(ankle-hip),0,1);
+      const kneeBend=Math.max(0,1-Math.abs(oy-knee)/60);
+      ox=x+(side?1:-1)*raised*(2.1*bend+1.3*kneeBend);
+    }
+    if(oy<0||oy>=h-1||ox<0||ox>=w-1)continue;
+    const ax=Math.floor(ox),ay=Math.floor(oy),u=ox-ax,v=oy-ay;
+    const a=(ay*w+ax)*4,b=(y*w+x)*4;
+    for(let k=0;k<4;k++)d[b+k]=mix(mix(src[a+k],src[a+4+k],u),
+      mix(src[a+w*4+k],src[a+w*4+4+k],u),v);
+  }
+  c.putImageData(pix,0,0);cache.set(key,out);return out;
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
   const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas);
-  let mode=null,initial=null,pinch=null;
+  let mode=null,initial=null,pinch=null,position=0;
+  let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
+  const cancelWalk=(now)=>{
+    if(walkAt===Infinity)return;
+    const action=couchApproach(now-walkAt);
+    if(action){angle=action.angle;position=action.depth;}
+    walkAt=Infinity;
+    if(walkButton)walkButton.disabled=false;
+  };
+  if(walkButton){
+    walkButton.hidden=!backdrop;
+    walkButton.addEventListener('click',()=>{
+      if(!backdrop)return;
+      const now=performance.now();
+      position=0;angle=0;
+      if(quiet.matches){position=approachDepth;walkAt=Infinity;}
+      else {walkAt=now+280;walkButton.disabled=true;}
+      redraw(now);
+    });
+  }
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
   const reset=toolbar?.querySelector('[data-zoom="reset"]');
   function redraw(now){
     c.fillStyle=cream;c.fillRect(0,0,w,h);
-    const frame=frames[whichView(angle)],image=quiet.matches?frame.base:poseOf(frame,now/2550,makeCanvas);
-    const size=base*view.zoom,scale=size/frame.foot;
+    if(walkAt!==Infinity&&now>=walkAt+approachEnd){
+      walkAt=Infinity;position=approachDepth;angle=0;
+      if(walkButton)walkButton.disabled=false;
+    }
+    const action=walkAt!==Infinity?couchApproach(now-walkAt):null;
+    const depth=action?.depth??position,heading=whichView(action?.angle??angle);
+    const frame=frames[heading],image=action?.step!=null?rearFootfall(frame,action,makeCanvas):
+      quiet.matches?frame.base:poseOf(frame,now/2550,makeCanvas);
+    const size=base*view.zoom,scale=size*(1-depth*.48)/frame.foot;
     const x=w/2+view.x,y=(h+size)*.5+view.y;
     const key=[w,h,x,y,size].join('/');
     if(key!==floorKey){
@@ -202,13 +283,23 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null){
     }
     if(floorInfo)c.drawImage(floor,0,floorInfo.start,w,floorInfo.height);
     if(room)c.drawImage(room,0,0,w,h);
-    const shadowWidth=Math.max(3,image.width*scale*.39),shadowHeight=Math.max(2,size*.018);
-    c.save();c.translate(x,y-1);c.scale(shadowWidth,shadowHeight);
-    const shade=c.createRadialGradient(0,0,0,0,0,1);
-    shade.addColorStop(0,'rgba(22,16,12,.57)');shade.addColorStop(1,'rgba(22,16,12,0)');
-    c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
-    const cue=anglePatches&&!quiet.matches?glance(now,whichView(angle)===0&&!pointers.size):0;
-    const left=x-frame.anchor*scale,top=y-frame.foot*scale;
+    const bob=action?.step!=null?Math.sin(action.phase*2*Math.PI)*size*.0035:0;
+    const actorY=y-size*depth+bob;
+    function shadow(sx,sy,sw,sh,alpha){
+      c.save();c.translate(sx,sy-1);c.scale(sw,sh);
+      const shade=c.createRadialGradient(0,0,0,0,0,1);
+      shade.addColorStop(0,'rgba(22,16,12,'+alpha+')');shade.addColorStop(1,'rgba(22,16,12,0)');
+      c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+    }
+    if(action?.step!=null){
+      const spread=frame.base.width*scale*.192;
+      for(let side=0;side<2;side++){
+        const foot=side?action.right:action.left,swing=side===action.step;
+        shadow(x+(side?spread:-spread),y-foot*size,Math.max(3,size*.038),Math.max(2,size*.011),swing?.34:.63);
+      }
+    }else shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
+    const cue=anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
+    const left=x-frame.anchor*scale,top=actorY-frame.foot*scale;
     if(cue){
       const index=cue<0?cue+3:cue+2,rawToScreen=frame.rawScale*scale;
       const cut=Math.min(image.height,Math.max(0,(126-frame.srcY)*frame.rawScale));
@@ -227,7 +318,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null){
   const zoomBy=(factor,ax=w/2,ay=h/2,bx=ax,by=ay)=>show(zoomViewAbout(view,factor,w,h,base,ax,ay,bx,by));
   const panBy=(x,y)=>show(capView({...view,x:view.x+x,y:view.y+y},w,h,base));
   const resetZoom=()=>show({zoom:1,x:0,y:0});
-  const spin=steps=>{angle=wrap(angle+steps,angles);redraw(performance.now());};
+  const spin=steps=>{const now=performance.now();cancelWalk(now);angle=wrap(angle+steps,angles);redraw(now);};
   function resize(){
     w=innerWidth;h=innerHeight;const dpr=Math.min(2,devicePixelRatio||1);
     canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
@@ -278,7 +369,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null){
     if(e.key==='+'||e.key==='=')zoomBy(1.25);
     else if(e.key==='-')zoomBy(1/1.25);
     else if(e.key==='0')resetZoom();
-    else if(e.key==='Home'){angle=0;redraw(performance.now());}
+    else if(e.key==='Home'){const now=performance.now();cancelWalk(now);angle=0;redraw(now);}
     else if(e.key==='ArrowLeft'||e.key==='ArrowRight')spin(Math.round(angle)-angle+(e.key==='ArrowLeft'?-1:1));
     else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
       if(view.zoom>1)panBy(0,e.key==='ArrowUp'?52:-52);
@@ -289,7 +380,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null){
   smaller?.addEventListener('click',()=>zoomBy(1/1.25));
   larger?.addEventListener('click',()=>zoomBy(1.25));reset?.addEventListener('click',resetZoom);
   addEventListener('resize',resize);
-  const setIdle=()=>{cancelAnimationFrame(queued);queued=0;if(!document.hidden&&!quiet.matches)queued=requestAnimationFrame(animate);else if(!document.hidden)redraw(performance.now());};
+  const setIdle=()=>{cancelAnimationFrame(queued);queued=0;if(quiet.matches)cancelWalk(performance.now());if(!document.hidden&&!quiet.matches)queued=requestAnimationFrame(animate);else if(!document.hidden)redraw(performance.now());};
   document.addEventListener('visibilitychange',setIdle);quiet.addEventListener?.('change',setIdle);
   resize();setIdle();
 }
@@ -314,10 +405,10 @@ async function openSprite(value){
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop);}
+    try{const {frames,headAngles,backdrop}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
