@@ -446,6 +446,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
   const updateSpeech=()=>{
+    if(walkButton)walkButton.hidden=!backdrop||seated;
     if(speakButton){
       speakButton.hidden=!line||!seatedHeads||!settledAtlas;
       speakButton.disabled=!seated||speaking||stopping||speakButton.hidden;
@@ -477,7 +478,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       // Keep Stop available even if the viewer has been rotated manually.
       if(!seated){
         seated=true;position=approachDepth;angle=0;walkAt=Infinity;
-        if(walkButton){walkButton.disabled=false;walkButton.textContent='Replay';}
+        if(walkButton)walkButton.disabled=false;
       }
       stopping=true;stopReturnAt=-Infinity;
       const token=++stopRun;
@@ -521,7 +522,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
 
   const cancelWalk=(now)=>{
     stopLine();
-    if(seated){seated=false;if(walkButton)walkButton.textContent=seat?"Walk and sit":"Walk to the couch";}
+    if(seated)seated=false;
     updateSpeech();
     if(walkAt===Infinity)return;
     const action=couchApproach(now-walkAt);
@@ -530,12 +531,12 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(walkButton)walkButton.disabled=false;
   };
   if(walkButton){
-    walkButton.hidden=!backdrop;
+    if(!seat)walkButton.textContent="Walk to the couch";
     walkButton.addEventListener('click',()=>{
       if(!backdrop)return;
       const now=performance.now();
       concert?.close();stopLine();position=0;angle=0;seated=false;
-      if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;if(seat)walkButton.textContent="Replay";}
+      if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;}
       else {walkAt=now+280;walkButton.disabled=true;}
       updateSpeech();redraw(now);
     });
@@ -546,7 +547,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     c.fillStyle=cream;c.fillRect(0,0,w,h);
     if(walkAt!==Infinity&&now>=walkAt+(seat?sitStart+sitDuration+(settledAtlas?settleDuration:0):approachEnd)){
       walkAt=Infinity;position=approachDepth;angle=0;seated=!!seat;
-      if(walkButton){walkButton.disabled=false;if(seat)walkButton.textContent="Replay";}
+      if(walkButton)walkButton.disabled=false;
       updateSpeech();
     }
     const returning=now-stopReturnAt;
