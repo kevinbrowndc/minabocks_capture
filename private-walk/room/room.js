@@ -44,7 +44,7 @@ void main(){
   if(az>-2.05&&az<1.40){
     // Couch wall wraps at a fixed angular scale. The left end of the sofa
     // no longer collapses when the camera pans toward it.
-    vec2 p=vec2(1172.+345.*az+195.*az*abs(az),335.-340.*el-145.*el*abs(el));
+    vec2 p=vec2(1172.+345.*az+195.*az*abs(az),350.-340.*el-145.*el*abs(el));
     float margin=min(min(p.x,1773.-p.x),min(p.y,886.-p.y));
     if(margin>0.){
       float head=mask(p,vec2(1172.,326.),vec2(52.,74.));
@@ -140,7 +140,7 @@ async function open(raw){
       const enc=new Uint8Array(await res.arrayBuffer()), clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:enc.slice(0,12)},key,enc.slice(12));
       return createImageBitmap(new Blob([clear],{type:'image/webp'}));
     }
-    const [bitmap,face]=await Promise.all([asset('./art.enc'),asset('./portrait.enc')]);
+    const [bitmap,face]=await Promise.all([asset('./art.enc'),asset('./portrait-small.enc')]);
     start(bitmap,face);C.hidden=false;form.hidden=true;
   }catch(e){form.hidden=false;status.textContent=e.name==='OperationError'?'That access code didn’t open the room.':e.message;}
   finally{loading=false;}
