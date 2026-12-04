@@ -236,14 +236,48 @@ function rearFootfall(frame,action,makeCanvas){
   }
   c.putImageData(pix,0,0);cache.set(key,out);return out;
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null){
+// The seated body is alternate art; the face and glasses stay the actual
+// original frontal sprite, sampled unscaled in character coordinates.
+const sitStart=4000,sitDuration=1000,sitHeight=263,sitCrop=66;
+function sitProgress(elapsed){
+  const u=clamp((elapsed-sitStart)/sitDuration,0,1);
+  return u*u*(3-2*u);
+}
+function articulatedSit(c,frame,seat,tile,x,ground,scale,t){
+  const stand=frame.base,bodyHeight=mix(frame.foot,sitHeight,t);
+  const top=ground-bodyHeight*scale,cut=sitCrop,hip=180;
+  const knee=mix(253,199,t),sitKnee=199;
+  const g=tile.getContext('2d');
+  g.clearRect(0,0,tile.width,tile.height);
+  const rows=(img,source,goal,left)=>{
+    for(let i=1;i<source.length;i++){
+      const sy=source[i-1],dy=goal[i-1];
+      g.drawImage(img,0,sy,img.width,source[i]-sy,left,dy,img.width,goal[i]-dy);
+    }
+  };
+  const goal=[cut,hip,knee,bodyHeight];
+  const blend=swingEase(clamp((t-.42)/.25,0,1)),left=80-frame.anchor;
+  if(blend<1){
+    g.save();g.globalAlpha=1-blend;
+    rows(stand,[cut,hip,253,frame.foot],goal,left);g.restore();
+  }
+  if(blend>0){
+    // Combine the two opaque interiors before compositing onto the room.
+    g.save();g.globalCompositeOperation='lighter';g.globalAlpha=blend;
+    rows(seat,[cut,hip,sitKnee,sitHeight],goal,0);g.restore();
+  }
+  c.drawImage(tile,x-80*scale,top,tile.width*scale,tile.height*scale);
+  c.drawImage(stand,0,0,stand.width,cut,x-frame.anchor*scale,top,stand.width*scale,cut*scale);
+}
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
-  const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas);
-  let mode=null,initial=null,pinch=null,position=0;
+  const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(160,348):null;
+  let mode=null,initial=null,pinch=null,position=0,seated=false;
   let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
   const cancelWalk=(now)=>{
+    if(seated){seated=false;if(walkButton)walkButton.textContent=seat?"Walk and sit":"Walk to the couch";}
     if(walkAt===Infinity)return;
     const action=couchApproach(now-walkAt);
     if(action){angle=action.angle;position=action.depth;}
@@ -255,8 +289,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     walkButton.addEventListener('click',()=>{
       if(!backdrop)return;
       const now=performance.now();
-      position=0;angle=0;
-      if(quiet.matches){position=approachDepth;walkAt=Infinity;}
+      position=0;angle=0;seated=false;
+      if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;if(seat)walkButton.textContent="Replay";}
       else {walkAt=now+280;walkButton.disabled=true;}
       redraw(now);
     });
@@ -265,10 +299,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const reset=toolbar?.querySelector('[data-zoom="reset"]');
   function redraw(now){
     c.fillStyle=cream;c.fillRect(0,0,w,h);
-    if(walkAt!==Infinity&&now>=walkAt+approachEnd){
-      walkAt=Infinity;position=approachDepth;angle=0;
-      if(walkButton)walkButton.disabled=false;
+    if(walkAt!==Infinity&&now>=walkAt+(seat?sitStart+sitDuration:approachEnd)){
+      walkAt=Infinity;position=approachDepth;angle=0;seated=!!seat;
+      if(walkButton){walkButton.disabled=false;if(seat)walkButton.textContent="Replay";}
     }
+    const sitT=seated?1:seat&&walkAt!==Infinity?sitProgress(now-walkAt):0;
     const action=walkAt!==Infinity?couchApproach(now-walkAt):null;
     const depth=action?.depth??position,heading=whichView(action?.angle??angle);
     const frame=frames[heading],image=action?.step!=null?rearFootfall(frame,action,makeCanvas):
@@ -298,6 +333,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
         shadow(x+(side?spread:-spread),y-foot*size,Math.max(3,size*.038),Math.max(2,size*.011),swing?.34:.63);
       }
     }else shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
+    if(sitT>0){
+      shadow(x,actorY-size*.174,Math.max(3,size*.14),Math.max(2,size*.024),.58*sitT);
+      articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
+      return;
+    }
     const cue=anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
     const left=x-frame.anchor*scale,top=actorY-frame.foot*scale;
     if(cue){
@@ -400,15 +440,15 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),backdrop,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop,seat]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-seat.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),backdrop,seat:seat?.width===160&&seat?.height===264?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton);}
+    try{const {frames,headAngles,backdrop,seat}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
