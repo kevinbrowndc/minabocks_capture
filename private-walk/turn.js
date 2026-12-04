@@ -720,16 +720,20 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(walkButton)walkButton.hidden=!backdrop||seated||standAt!==Infinity;
     if(standButton){
       standButton.hidden=!seated&&standAt===Infinity;
-      standButton.disabled=!seated||speaking||stopping;
+      standButton.disabled=!seated;
     }
+    const musicActive=stopping||!!concert?.active?.(), focus=document.activeElement;
     if(speakButton){
-      speakButton.hidden=!seated||!line||!seatedHeads||!settledAtlas;
-      speakButton.disabled=!seated||speaking||stopping||speakButton.hidden;
+      speakButton.hidden=!line||!concert||musicActive;
+      speakButton.disabled=speakButton.hidden;
+      speakButton.setAttribute('aria-disabled',String(speaking));
     }
     if(stopButton){
-      stopButton.hidden=!stopping&&!concert?.active?.();
-      stopButton.disabled=stopping;
+      stopButton.hidden=!musicActive;
+      stopButton.setAttribute('aria-disabled',String(stopping));
     }
+    if(musicActive&&focus===speakButton)stopButton?.focus({preventScroll:true});
+    if(!musicActive&&focus===stopButton&&!speakButton?.hidden)speakButton?.focus({preventScroll:true});
   };
   const finishLine=()=>{speaking=false;updateSpeech();if(!document.hidden)redraw(performance.now());};
   // The media element for the command is independent. Keep the concert
@@ -749,7 +753,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     stopAudio?.addEventListener('error',()=>finishStop(false));
     stopButton.addEventListener('click',()=>{
       if(stopping||!concert.active())return;
-      if(!stopAudio||!seatedHeads||!settledAtlas){concert.close();return;}
+      if(!stopAudio){concert.close();return;}
       // Stop must never move him back to the couch during a return.
       stopping=true;stopReturnAt=-Infinity;
       const token=++stopRun;
@@ -762,16 +766,10 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       }catch{failed();}
     });
   }
-  const stopLine=()=>{
-    if(stopping)finishStop(false);
-    stopReturnAt=-Infinity;
-    if(!speaking)return;
-    line.pause();speaking=false;updateSpeech();
-  };
   if(line&&speakButton){
     line.addEventListener('ended',()=>{
       if(concert?.active?.()){concert.next();return;}
-      const finished=speaking&&seated;
+      const finished=speaking;
       finishLine();
       if(finished)concert?.open();
     });
@@ -780,9 +778,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       else finishLine();
     });
     speakButton.addEventListener('click',()=>{
-      if(!seated||speaking||stopping||!seatedHeads||!settledAtlas)return;
+      if(speaking||stopping||!concert||concert.active())return;
       try{
-        concert?.close();stopReturnAt=-Infinity;
+        stopReturnAt=-Infinity;
         line.currentTime=0;speaking=true;updateSpeech();
         line.play()?.catch(finishLine);
         redraw(performance.now());
@@ -792,7 +790,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   updateSpeech();
 
   standButton?.addEventListener('click',()=>{
-    if(!seated||speaking||stopping||standAt!==Infinity)return;
+    if(!seated||standAt!==Infinity)return;
     const now=performance.now();
     focusWalkOnReturn=document.activeElement===standButton;
     stopReturnAt=-Infinity;
@@ -803,7 +801,6 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   });
 
   const cancelWalk=(now)=>{
-    stopLine();
     if(seated)seated=false;
     updateSpeech();
     if(walkAt===Infinity)return;
@@ -817,7 +814,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     walkButton.addEventListener('click',()=>{
       if(!backdrop||seated||standAt!==Infinity)return;
       const now=performance.now();
-      concert?.close();stopLine();position=0;angle=0;seated=false;
+      position=0;angle=0;seated=false;
       if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;}
       else {walkAt=now+280;walkButton.disabled=true;}
       updateSpeech();redraw(now);
@@ -838,6 +835,18 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     const walkMs=now-walkAt;
     const poseMs=rising?sitStart+sitDuration*(1-clamp((standMs-unwindDuration)/riseDuration,0,1)):walkMs;
     const returning=now-stopReturnAt;
+    let talkingFace=null;
+    if(seatedHeads&&!quiet.matches){
+      if(speaking){
+        const t=line.currentTime,pose=speakingPose(t);
+        if(pose===3)talkingFace=speakingHead(seatedHeads[5],makeCanvas,t,mouths);
+        else if(pose)talkingFace=seatedHeads[pose+2];
+      }else if(stopping){
+        const t=stopAudio.currentTime;
+        if(t>=.34)talkingFace=speakingHead(seatedHeads[5],makeCanvas,t,mouths,stopMouthTrack);
+        else if(t>=.10)talkingFace=seatedHeads[t>=.21?4:3];
+      }else if(returning<270)talkingFace=seatedHeads[returning<66?5:returning<165?4:3];
+    }
     const canLook=!speaking&&!stopping&&returning>=270&&!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
     const seatedCue=walkButton?glance(now,canLook):0;
     const headIndex=seatedCue<0?seatedCue+3:seatedCue+2;
@@ -883,20 +892,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(settledAtlas&&headSprite&&settleT>0){
         const touch=swingEase(clamp((settleT-.45)/.55,0,1));
         if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
-        let face=seatedCue?seatedHeads[headIndex]:headSprite;
-        if(speaking&&!quiet.matches){
-          const t=line.currentTime,pose=speakingPose(t);
-          if(pose===3)face=speakingHead(seatedHeads[5],makeCanvas,t,mouths);
-          else if(pose)face=seatedHeads[pose+2];
-        }else if(!quiet.matches&&(stopping||returning<270)){
-          if(stopping){
-            const t=stopAudio.currentTime;
-            if(t>=.34)face=speakingHead(seatedHeads[5],makeCanvas,t,mouths,stopMouthTrack);
-            else if(t>=.10)face=seatedHeads[t>=.21?4:3];
-          }else{
-            face=seatedHeads[returning<66?5:returning<165?4:3];
-          }
-        }
+        const face=seated?(talkingFace??(seatedCue?seatedHeads[headIndex]:headSprite)):headSprite;
         restBack(c,frames[0],shadeSeatedCollar(dye,face),activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT,dye);
       }
       else if(descent)videoDescent(c,frames[0],shadeSeatedCollar(dye,headSprite),activeShoes,descent,planted,x,actorY,scale,videoT,dye);
@@ -905,7 +901,12 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     }
     const cue=!walkButton&&anglePatches&&!quiet.matches?glance(now,heading===0&&walkAt===Infinity&&!pointers.size):0;
     const left=x-frame.anchor*scale,top=actorY-frame.foot*scale;
-    if(cue){
+    if(talkingFace&&heading===0&&walkAt===Infinity&&standAt===Infinity&&!pointers.size){
+      const cut=65;
+      const face=shadeSeatedCollar(dye,talkingFace);
+      c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
+      c.drawImage(face,left,top,face.width*scale,face.height*scale);
+    }else if(cue){
       const index=cue<0?cue+3:cue+2,rawToScreen=frame.rawScale*scale;
       const cut=Math.min(image.height,Math.max(0,(126-frame.srcY)*frame.rawScale));
       c.drawImage(anglePatches[index],
