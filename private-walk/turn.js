@@ -46,7 +46,9 @@ function artFrames(img,makeCanvas){
     const k=.68,s=makeCanvas(Math.round(boxW*k),Math.round(boxH*k)),c=s.getContext('2d',{willReadFrequently:true});
     c.drawImage(full,gx,gy,boxW,boxH,0,0,s.width,s.height);
     const points=guides[i].map(([ex,hx,ey,hy])=>[(ex-x0-gx)*k,(hx-x0-gx)*k,(ey-y0-gy)*k,(hy-y0-gy)*k]);
-    return {base:s,pixels:c.getImageData(0,0,s.width,s.height),points,foot:(shoeBottom-gy+1)*k,
+    const collar=[110,108,106,111,640,640,648,648][i];
+    const headEnd=clamp(Math.round((collar-y0-gy)*k),25,Math.floor(s.height*.25));
+    return {base:s,pixels:c.getImageData(0,0,s.width,s.height),points,headEnd,heads:new Map(),foot:(shoeBottom-gy+1)*k,
       anchor:(left+(right-left)/2-gx)*k,sprites:new Map()};
   });
 }
@@ -131,10 +133,51 @@ function renderFloor(tile,w,h,ground,origin,scale){
   ctx.putImageData(pixels,0,0);
   return {start,height};
 }
+// A short left/right glance, followed by a much longer hold at neutral.
+const glanceKeys=[[0,0],[430,-1],[900,-1],[1520,1],[1980,1],[2450,0]];
+function glanceValue(elapsed){
+  if(elapsed<0||elapsed>=2450)return 0;
+  for(let i=1;i<glanceKeys.length;i++){
+    const [t,b]=glanceKeys[i];
+    if(elapsed<=t){const [start,a]=glanceKeys[i-1];const x=(elapsed-start)/(t-start);return mix(a,b,x*x*(3-2*x));}
+  }
+  return 0;
+}
+function idleGlances(now,random=Math.random){
+  let next=now+5600+random()*2400;
+  return time=>{
+    if(time>=next+2450)next=time+13000+random()*14000;
+    return glanceValue(time-next);
+  };
+}
+function headPatch(frame,amount,makeCanvas){
+  const q=Math.round(amount*12);
+  if(!q)return null;
+  if(frame.heads.has(q))return frame.heads.get(q);
+  const w=frame.base.width,h=frame.headEnd,head=makeCanvas(w,h),g=head.getContext('2d');
+  const a=frame.pixels.data,d=g.createImageData(w,h);
+  for(let y=0;y<h;y++){
+    let left=w,right=0;
+    for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>100){left=Math.min(left,x);right=Math.max(right,x);}
+    const center=(left+right)/2,half=Math.max(1,(right-left)/2);
+    const taper=clamp((h-y-1)/(h*.33),0,1);
+    const cheek=clamp(y/(h*.40),.30,1);
+    for(let x=0;x<w;x++){
+      const nx=(x-center)/half;
+      const s=clamp(x-q/12*half*.35*taper*cheek*(.40+.60*Math.max(0,1-nx*nx)),0,w-1);
+      const ss=Math.floor(s),k=(y*w+ss)*4,k2=(y*w+Math.min(w-1,ss+1))*4;
+      const f=s-ss,idx=(y*w+x)*4;
+      for(let j=0;j<4;j++)d.data[idx+j]=mix(a[k+j],a[k2+j],f);
+    }
+  }
+  g.putImageData(d,0,0);
+  frame.heads.set(q,head);
+  return head;
+}
 function scene(canvas,frames,makeCanvas,toolbar){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
-  const floor=makeCanvas(1,1);let floorInfo=null,floorKey='';
+  const floor=makeCanvas(1,1),glance=idleGlances(performance.now());let floorInfo=null,floorKey='';
   const pointers=new Map();
   let mode=null,initial=null,pinch=null;
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
@@ -152,7 +195,13 @@ function scene(canvas,frames,makeCanvas,toolbar){
     const shade=c.createRadialGradient(0,0,0,0,0,1);
     shade.addColorStop(0,'rgba(22,16,12,.57)');shade.addColorStop(1,'rgba(22,16,12,0)');
     c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
-    c.drawImage(image,x-frame.anchor*scale,y-frame.foot*scale,image.width*scale,image.height*scale);
+    const head=quiet.matches?null:headPatch(frame,glance(now),makeCanvas);
+    const left=x-frame.anchor*scale,top=y-frame.foot*scale;
+    if(head){
+      const cut=head.height;
+      c.drawImage(head,left,top,head.width*scale,cut*scale);
+      c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
+    }else c.drawImage(image,left,top,image.width*scale,image.height*scale);
   }
   function show(next){
     view=next;
