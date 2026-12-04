@@ -338,29 +338,7 @@ function drawSneakers(c,shoes,x,ground,scale,plant){
     c.drawImage(part.img,x+sx*scale,ground-(342.72-319)*scale,part.img.width*scale,part.img.height*scale);
   }
 }
-const sleeveFrames=new WeakMap();
-function sleeveTile(sleeve,index,atlas,sx,sy,total,makeCanvas,shoulder=null,shoulderFrame=0){
-  let cached=sleeveFrames.get(sleeve);
-  if(!cached){cached=new Map();sleeveFrames.set(sleeve,cached);}
-  if(cached.has(index))return cached.get(index);
-  const tile=makeCanvas(188,total),g=tile.getContext('2d');
-  g.drawImage(atlas,sx,sy,188,total,0,0,188,total);
-  if(shoulder){
-    g.clearRect(30,66,58,44);
-    g.drawImage(shoulder,(shoulderFrame%5)*58,Math.floor(shoulderFrame/5)*44,58,44,30,66,58,44);
-  }
-  // Assemble at native integer pixels before scaling to avoid a line at the elbow.
-  g.clearRect(104,66,84,60);
-  g.drawImage(sleeve,(index%10)*84,Math.floor(index/10)*60,84,60,104,66,84,60);
-  cached.set(index,tile);return tile;
-}
-function sleeveBody(c,atlas,sx,sy,span,left,top,scale,sleeve,index,total,makeCanvas){
-  if(sleeve&&index>=0&&span>=60){
-    atlas=sleeveTile(sleeve,index,atlas,sx,sy,total,makeCanvas);sx=0;sy=0;
-  }
-  c.drawImage(atlas,sx,sy+66,188,span,left,top+66*scale,188*scale,span*scale);
-}
-function videoDescent(c,frame,head,shoes,atlas,planted,sleeve,makeCanvas,x,ground,scale,progress){
+function videoDescent(c,frame,head,shoes,atlas,planted,x,ground,scale,progress){
   const lock=.43;
   let height,dx;
   if(planted&&progress>=lock){
@@ -368,27 +346,26 @@ function videoDescent(c,frame,head,shoes,atlas,planted,sleeve,makeCanvas,x,groun
     [height,dx]=plantedAnchors[i];
     const top=ground-height*scale;
     const span=Math.max(0,height-66-17);
-    sleeveBody(c,planted,188*(i%5),300*Math.floor(i/5),span,x-94*scale,top,scale,sleeve,i+17,300,makeCanvas);
+    c.drawImage(planted,188*(i%5),300*Math.floor(i/5)+66,188,span,
+      x-94*scale,top+66*scale,188*scale,span*scale);
   }else{
     const i=Math.round((planted?clamp(progress/lock,0,1)*16:clamp(progress,0,1)*(descentAnchors.length-1)));
     [height,dx]=descentAnchors[i];
     const top=ground-height*scale;
     const span=Math.max(0,height-66-17);
-    sleeveBody(c,atlas,188*(i%6),348*Math.floor(i/6),span,x-94*scale,top,scale,sleeve,i>=3&&i<=16?i:-1,348,makeCanvas);
+    c.drawImage(atlas,188*(i%6),348*Math.floor(i/6)+66,188,span,
+      x-94*scale,top+66*scale,188*scale,span*scale);
   }
   drawSneakers(c,shoes,x,ground,scale,swingEase(clamp(progress/.43,0,1)));
   c.drawImage(head,x+(dx-frame.anchor)*scale,ground-height*scale,head.width*scale,head.height*scale);
 }
 // The existing landing is unchanged. Ease the upper body into the backrest
 // afterwards while retaining the exact pelvis, shoes and original face.
-function restBack(c,frame,head,shoes,atlas,shoulder,sleeve,makeCanvas,x,ground,scale,progress){
+function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
   const i=Math.round(clamp(progress,0,1)*19),t=swingEase(i/19),top=ground-252*scale;
   const col=i%5,row=Math.floor(i/5),left=x-94*scale;
   const part=(a,sx,sy,w,h,dx,dy)=>c.drawImage(a,sx,sy,w,h,left+dx*scale,top+dy*scale,w*scale,h*scale);
-  if(sleeve&&i<7){
-    const body=sleeveTile(sleeve,i+42,atlas,188*col,252*row,252,makeCanvas,shoulder&&i>2?shoulder:null,i);
-    part(body,0,66,188,169,0,66);
-  }else if(shoulder&&i>2){
+  if(shoulder&&i>2){
     // Replace this rectangle, don't overlay it: the old silhouette is not drawn.
     part(atlas,188*col,252*row+66,30,44,0,66);
     part(atlas,188*col+88,252*row+66,100,44,88,66);
@@ -402,7 +379,7 @@ function restBack(c,frame,head,shoes,atlas,shoulder,sleeve,makeCanvas,x,ground,s
   c.drawImage(head,-frame.anchor*scale,-65*scale,head.width*scale,head.height*scale);
   c.restore();
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,sleeve=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -481,9 +458,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(settledAtlas&&headSprite&&settleT>0){
         const touch=swingEase(clamp((settleT-.45)/.55,0,1));
         if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
-        restBack(c,frames[0],seatedCue?seatedHeads[headIndex]:headSprite,shoes,settledAtlas,shoulder,sleeve,makeCanvas,x,actorY,scale,settleT);
+        restBack(c,frames[0],seatedCue?seatedHeads[headIndex]:headSprite,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
       }
-      else if(descent)videoDescent(c,frames[0],headSprite,shoes,descent,planted,sleeve,makeCanvas,x,actorY,scale,videoT);
+      else if(descent)videoDescent(c,frames[0],headSprite,shoes,descent,planted,x,actorY,scale,videoT);
       else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
       return;
     }
@@ -589,15 +566,15 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,sleeve]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),imageAt('./couch-sleeve.enc').catch(()=>null)]);
-  return {frames:artFrames(sprite,makeCanvas),backdrop,sleeve:sleeve?.width===840&&sleeve?.height===300?sleeve:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null)]);
+  return {frames:artFrames(sprite,makeCanvas),backdrop,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
   const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,sleeve}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,sleeve);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder}=await openSprite(key.trim());input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
