@@ -45,6 +45,19 @@ function artFrames(img,makeCanvas){
     full.getContext('2d').putImageData(pix,0,0);
     const k=.68,s=makeCanvas(Math.round(boxW*k),Math.round(boxH*k)),c=s.getContext('2d',{willReadFrequently:true});
     c.drawImage(full,gx,gy,boxW,boxH,0,0,s.width,s.height);
+    // The cream-background key made a few light, completely interior
+    // forehead pixels translucent. Restore those pixels from their retained
+    // original color so picture frames cannot show through the face.
+    if(i===0&&s.width===140&&s.height===346){
+      const patch=c.getImageData(58,14,24,12),px=patch.data;
+      for(let j=0;j<px.length;j+=4){
+        const a=px[j+3]/255;
+        if(a>=.99||a<.27)continue;
+        px[j]=px[j]*a+250*(1-a);px[j+1]=px[j+1]*a+232*(1-a);px[j+2]=px[j+2]*a+202*(1-a);
+        px[j+3]=255;
+      }
+      c.putImageData(patch,58,14);
+    }
     const points=guides[i].map(([ex,hx,ey,hy])=>[(ex-x0-gx)*k,(hx-x0-gx)*k,(ey-y0-gy)*k,(hy-y0-gy)*k]);
     return {base:s,pixels:c.getImageData(0,0,s.width,s.height),points,srcX:x0+gx,srcY:y0+gy,rawScale:k,foot:(shoeBottom-gy+1)*k,
       anchor:(left+(right-left)/2-gx)*k,sprites:new Map()};
@@ -325,8 +338,8 @@ function restBack(c,frame,head,atlas,x,ground,scale,progress){
   c.drawImage(atlas,188*(i%5),252*Math.floor(i/5)+66,188,186,
     x-94*scale,top+66*scale,188*scale,186*scale);
   c.save();
-  c.translate(x+mix(-4,-11,t)*scale,top+(65+mix(0,4,t))*scale);
-  c.rotate(-.092*t);
+  c.translate(x+mix(-4,-12,t)*scale,top+(65+mix(0,5,t))*scale);
+  c.rotate(-.075*t);
   c.drawImage(head,-frame.anchor*scale,-65*scale,head.width*scale,head.height*scale);
   c.restore();
 }
@@ -402,7 +415,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       shadow(x-ls*scale,actorY-2*scale,Math.max(3,20*scale),Math.max(2,4*scale),.61);
       shadow(x+rs*scale,actorY,Math.max(3,20*scale),Math.max(2,4*scale),.63);
       shadow(x,actorY-size*.205,Math.max(3,size*.122),Math.max(2,size*.022),.67*swingEase(clamp((sitT-.36)/.64,0,1)));
-      if(settledAtlas&&headSprite&&settleT>0)restBack(c,frames[0],headSprite,settledAtlas,x,actorY,scale,settleT);
+      if(settledAtlas&&headSprite&&settleT>0){
+        const touch=swingEase(clamp((settleT-.45)/.55,0,1));
+        if(touch>0)shadow(x-72*scale,actorY-83*scale,15*scale,3*scale,.39*touch);
+        restBack(c,frames[0],headSprite,settledAtlas,x,actorY,scale,settleT);
+      }
       else if(descent)videoDescent(c,frames[0],headSprite,descent,planted,x,actorY,scale,videoT);
       else articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
       return;
@@ -509,7 +526,7 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-settle.enc').catch(()=>null)]);
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-final.enc').catch(()=>null)]);
   return {frames:artFrames(sprite,makeCanvas),backdrop,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
