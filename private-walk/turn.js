@@ -238,7 +238,7 @@ function rearFootfall(frame,action,makeCanvas){
 }
 // The seated body is alternate art; the face and glasses stay the actual
 // original frontal sprite, sampled unscaled in character coordinates.
-const sitStart=4030,sitDuration=1260,sitHeight=253,sitCrop=66,seatHip=164,seatKnee=196,seatWidth=188;
+const sitStart=4030,sitDuration=1260,sitHeight=253,sitCrop=66,seatHip=164,seatKnee=190,seatWidth=188;
 function sitProgress(elapsed){
   const u=clamp((elapsed-sitStart)/sitDuration,0,1);
   if(u<.22)return .12*swingEase(u/.22);
@@ -351,8 +351,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
         const foot=side?action.right:action.left,swing=side===action.step;
         shadow(x+(side?spread:-spread),y-foot*size,Math.max(3,size*.038),Math.max(2,size*.011),swing?.34:.63);
       }
-    }else shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
+    }else if(sitT<=0)shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
     if(sitT>0){
+      const spread=swingEase(clamp((sitT-.038)/.51,0,1));
+      shadow(x-mix(29,49,spread)*scale,actorY-3*scale*spread,Math.max(3,20*scale),Math.max(2,4*scale),.61);
+      shadow(x+mix(30,49,spread)*scale,actorY,Math.max(3,20*scale),Math.max(2,4*scale),.63);
       shadow(x,actorY-size*.205,Math.max(3,size*.122),Math.max(2,size*.022),.67*swingEase(clamp((sitT-.36)/.64,0,1)));
       articulatedSit(c,frames[0],seat,sitTile,x,actorY,scale,sitT);
       return;
@@ -459,7 +462,7 @@ async function openSprite(value){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-relaxed.enc').catch(()=>null)]);
+  const [sprite,headAngles,backdrop,seat]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null)]);
   return {frames:artFrames(sprite,makeCanvas),backdrop,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
