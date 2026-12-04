@@ -448,17 +448,17 @@ function couchApproach(ms){
   if(ms<2890)return {angle:4,depth:approachDepth};
   return {angle:4+4*swingEase(clamp((ms-2890)/(approachEnd-2890),0,1)),depth:approachDepth};
 }
-// Articulated rear pose: the hip stays attached, the knee flexes, and the
+// Articulated walk: the hip stays attached, the knee flexes, and the
 // shoe follows a separate path without rotating the entire leg or torso.
-function rearFootfall(frame,action,makeCanvas){
+function walkingFootfall(frame,action,makeCanvas){
   if(action.step==null)return frame.base;
-  const key=action.step*19+Math.round(action.phase*18);
+  const key=(action.forward?38:0)+action.step*19+Math.round(action.phase*18);
   const cache=frame.walk??=new Map();
   if(cache.has(key))return cache.get(key);
   const w=frame.base.width,h=frame.base.height;
   const out=makeCanvas(w,h+45),c=out.getContext('2d');
   const pix=c.createImageData(w,h+45),src=frame.pixels.data,d=pix.data;
-  const hip=193,knee=256,ankle=320,sole=frame.foot;
+  const sole=frame.foot, hip=action.forward?sole*.56:193, knee=action.forward?sole*.744:256, ankle=action.forward?sole*.932:320;
   const normal=1-action.depth*.48;
   for(let y=0;y<h+45;y++)for(let x=0;x<w;x++){
     let ox=x,oy=y;
@@ -486,6 +486,18 @@ function rearFootfall(frame,action,makeCanvas){
 // The seated body is alternate art; the face and glasses stay the actual
 // original frontal sprite, sampled unscaled in character coordinates.
 const sitStart=3910,sitDuration=1710,settleDuration=850,sitHeight=253,sitCrop=66,seatHip=164,seatKnee=190,seatWidth=188;
+const riseDuration=1550,returnPause=180,returnStepDuration=690;
+function returnApproach(elapsed,riseEnd){
+  const ms=elapsed-riseEnd-returnPause;
+  if(ms<0)return {angle:0,depth:approachDepth};
+  if(ms>=2*returnStepDuration)return {angle:0,depth:0};
+  const step=ms<returnStepDuration?0:1;
+  const phase=Math.round(clamp(ms/returnStepDuration-step,0,1)*18)/18;
+  const z=(1-swingEase(phase))*approachDepth;
+  const lift=Math.sin(phase*Math.PI)**1.25*.025;
+  const left=step===0?z:0,right=step===0?approachDepth:z;
+  return {angle:0,depth:(left+right)/2,left,right,lift,step,phase,forward:true};
+}
 function sitProgress(elapsed){
   const u=clamp((elapsed-sitStart)/sitDuration,0,1);
   if(u<.22)return .12*swingEase(u/.22);
@@ -681,7 +693,7 @@ function concertPlayer(audio){
   }
   return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close,onChange(fn){onChange=fn;}};
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null,shirtPalette=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null,shirtPalette=null,standButton=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
   let shoeColor='',variants=new Map(),dyedSneakers=null,dye=null;
@@ -694,11 +706,22 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(seatWidth,348):null,headSprite=descent?originalHead(frames[0],makeCanvas):null,shoes=descent?originalSneakers(frames[0],makeCanvas):null;
   const seatedHeads=headSprite&&anglePatches?anglePatches.map(art=>originalHead(frames[0],makeCanvas,art)):null;
   let mode=null,initial=null,pinch=null,position=0,seated=false;
-  let walkAt=Infinity;
+  let walkAt=Infinity,standAt=Infinity,focusWalkOnReturn=false;
+  const unwindDuration=settledAtlas?650:0, riseEnd=unwindDuration+riseDuration;
+  function finishReturn(){
+    standAt=Infinity;position=0;angle=0;seated=false;
+    updateSpeech();
+    if(focusWalkOnReturn&&(document.activeElement===standButton||document.activeElement===document.body))walkButton?.focus({preventScroll:true});
+    focusWalkOnReturn=false;
+  }
   let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
   const updateSpeech=()=>{
-    if(walkButton)walkButton.hidden=!backdrop||seated;
+    if(walkButton)walkButton.hidden=!backdrop||seated||standAt!==Infinity;
+    if(standButton){
+      standButton.hidden=!seated&&standAt===Infinity;
+      standButton.disabled=!seated||speaking||stopping;
+    }
     if(speakButton){
       speakButton.hidden=!seated||!line||!seatedHeads||!settledAtlas;
       speakButton.disabled=!seated||speaking||stopping||speakButton.hidden;
@@ -727,11 +750,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     stopButton.addEventListener('click',()=>{
       if(stopping||!concert.active())return;
       if(!stopAudio||!seatedHeads||!settledAtlas){concert.close();return;}
-      // Keep Stop available even if the viewer has been rotated manually.
-      if(!seated){
-        seated=true;position=approachDepth;angle=0;walkAt=Infinity;
-        if(walkButton)walkButton.disabled=false;
-      }
+      // Stop must never move him back to the couch during a return.
       stopping=true;stopReturnAt=-Infinity;
       const token=++stopRun;
       const failed=()=>{if(token===stopRun)finishStop(false);};
@@ -772,6 +791,17 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   }
   updateSpeech();
 
+  standButton?.addEventListener('click',()=>{
+    if(!seated||speaking||stopping||standAt!==Infinity)return;
+    const now=performance.now();
+    focusWalkOnReturn=document.activeElement===standButton;
+    stopReturnAt=-Infinity;
+    seated=false;
+    if(quiet.matches)finishReturn();
+    else {standAt=now;updateSpeech();}
+    redraw(now);
+  });
+
   const cancelWalk=(now)=>{
     stopLine();
     if(seated)seated=false;
@@ -785,7 +815,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   if(walkButton){
     if(!seat)walkButton.textContent="Walk to the couch";
     walkButton.addEventListener('click',()=>{
-      if(!backdrop)return;
+      if(!backdrop||seated||standAt!==Infinity)return;
       const now=performance.now();
       concert?.close();stopLine();position=0;angle=0;seated=false;
       if(quiet.matches){position=approachDepth;seated=!!seat;walkAt=Infinity;}
@@ -802,16 +832,21 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       if(walkButton)walkButton.disabled=false;
       updateSpeech();
     }
+    if(standAt!==Infinity&&now>=standAt+riseEnd+returnPause+2*returnStepDuration)finishReturn();
+    const standMs=standAt!==Infinity?now-standAt:Infinity;
+    const rising=standMs<riseEnd;
+    const walkMs=now-walkAt;
+    const poseMs=rising?sitStart+sitDuration*(1-clamp((standMs-unwindDuration)/riseDuration,0,1)):walkMs;
     const returning=now-stopReturnAt;
     const canLook=!speaking&&!stopping&&returning>=270&&!quiet.matches&&!pointers.size&&seated&&settledAtlas&&seatedHeads;
     const seatedCue=walkButton?glance(now,canLook):0;
     const headIndex=seatedCue<0?seatedCue+3:seatedCue+2;
-    const sitT=seated?1:seat&&walkAt!==Infinity?sitProgress(now-walkAt):0;
-    const videoT=seated?1:clamp((now-walkAt-sitStart)/sitDuration,0,1);
-    const settleT=seated?1:clamp((now-walkAt-sitStart-sitDuration)/settleDuration,0,1);
-    const action=walkAt!==Infinity?couchApproach(now-walkAt):null;
+    const sitT=seated?1:seat&&(rising||walkAt!==Infinity)?sitProgress(poseMs):0;
+    const videoT=seated?1:clamp((poseMs-sitStart)/sitDuration,0,1);
+    const settleT=seated?1:rising&&unwindDuration?1-clamp(standMs/unwindDuration,0,1):clamp((poseMs-sitStart-sitDuration)/settleDuration,0,1);
+    const action=standAt!==Infinity?returnApproach(standMs,riseEnd):walkAt!==Infinity?couchApproach(walkMs):null;
     const depth=action?.depth??position,heading=whichView(action?.angle??angle);
-    const frame=shoeFrame(heading),image=action?.step!=null?rearFootfall(frame,action,makeCanvas):
+    const frame=shoeFrame(heading),image=action?.step!=null?walkingFootfall(frame,action,makeCanvas):
       quiet.matches?frame.base:poseOf(frame,now/2550,makeCanvas);
     const size=base*view.zoom,scale=size*(1-depth*.48)/frame.foot;
     const x=w/2+view.x,y=(h+size)*.5+view.y;
@@ -888,7 +923,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const zoomBy=(factor,ax=w/2,ay=h/2,bx=ax,by=ay)=>show(zoomViewAbout(view,factor,w,h,base,ax,ay,bx,by));
   const panBy=(x,y)=>show(capView({...view,x:view.x+x,y:view.y+y},w,h,base));
   const resetZoom=()=>show({zoom:1,x:0,y:0});
-  const spin=steps=>{const now=performance.now();cancelWalk(now);angle=wrap(angle+steps,angles);redraw(now);};
+  const spin=steps=>{if(standAt!==Infinity)return;const now=performance.now();cancelWalk(now);angle=wrap(angle+steps,angles);redraw(now);};
   function resize(){
     w=innerWidth;h=innerHeight;const dpr=Math.min(2,devicePixelRatio||1);
     canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
@@ -939,7 +974,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(e.key==='+'||e.key==='=')zoomBy(1.25);
     else if(e.key==='-')zoomBy(1/1.25);
     else if(e.key==='0')resetZoom();
-    else if(e.key==='Home'){const now=performance.now();cancelWalk(now);angle=0;redraw(now);}
+    else if(e.key==='Home'){if(standAt!==Infinity)return;const now=performance.now();cancelWalk(now);angle=0;redraw(now);}
     else if(e.key==='ArrowLeft'||e.key==='ArrowRight')spin(Math.round(angle)-angle+(e.key==='ArrowLeft'?-1:1));
     else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
       if(view.zoom>1)panBy(0,e.key==='ArrowUp'?52:-52);
@@ -950,7 +985,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   smaller?.addEventListener('click',()=>zoomBy(1/1.25));
   larger?.addEventListener('click',()=>zoomBy(1.25));reset?.addEventListener('click',resetZoom);
   addEventListener('resize',resize);
-  const setIdle=()=>{cancelAnimationFrame(queued);queued=0;if(quiet.matches)cancelWalk(performance.now());if(!document.hidden&&!quiet.matches)queued=requestAnimationFrame(animate);else if(!document.hidden)redraw(performance.now());};
+  const setIdle=()=>{cancelAnimationFrame(queued);queued=0;if(quiet.matches){if(standAt!==Infinity)finishReturn();else if(walkAt!==Infinity)cancelWalk(performance.now());}if(!document.hidden&&!quiet.matches)queued=requestAnimationFrame(animate);else if(!document.hidden)redraw(performance.now());};
   document.addEventListener('visibilitychange',setIdle);quiet.addEventListener?.('change',setIdle);
   resize();setIdle();
   bindShirtPalette(shirtPalette,outfit=>{
@@ -992,10 +1027,10 @@ async function openSprite(value,line,stopAudio){
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]'),shirtPalette=document.querySelector('[data-shirt-palette]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),standButton=document.querySelector('[data-stand]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]'),shirtPalette=document.querySelector('[data-shirt-palette]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette,shirtPalette);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette,shirtPalette,standButton);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
