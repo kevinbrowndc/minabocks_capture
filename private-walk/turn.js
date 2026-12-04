@@ -442,13 +442,13 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const pointers=new Map(),anglePatches=isolateAngles(headAngles,makeCanvas),sitTile=seat?makeCanvas(seatWidth,348):null,headSprite=descent?originalHead(frames[0],makeCanvas):null,shoes=descent?originalSneakers(frames[0],makeCanvas):null;
   const seatedHeads=headSprite&&anglePatches?anglePatches.map(art=>originalHead(frames[0],makeCanvas,art)):null;
   let mode=null,initial=null,pinch=null,position=0,seated=false;
-  let walkAt=backdrop&&walkButton&&!quiet.matches?performance.now()+1150:Infinity;
+  let walkAt=Infinity;
   let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
   const updateSpeech=()=>{
     if(walkButton)walkButton.hidden=!backdrop||seated;
     if(speakButton){
-      speakButton.hidden=!line||!seatedHeads||!settledAtlas;
+      speakButton.hidden=!seated||!line||!seatedHeads||!settledAtlas;
       speakButton.disabled=!seated||speaking||stopping||speakButton.hidden;
     }
     if(stopButton){
