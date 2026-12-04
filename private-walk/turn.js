@@ -383,9 +383,9 @@ function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
 const mouthTrack=[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,1],[2,1],[4,1],[4,1],[4,1],[4,1],[4,1],[5,1],[5,1],[5,1],[4,0],[3,0],[1,0],[0,0],[1,2],[1,2],[1,2],[1,2],[2,0],[4,0],[5,0],[4,1],[4,1],[4,1],[4,1],[2,1],[1,1],[0,1],[0,1],[0,2],[0,2],[0,2],[2,0],[4,0],[5,0],[5,0],[4,0],[2,0],[3,0],[3,0],[1,0],[1,0],[3,0],[4,0],[3,0],[3,0],[3,0],[1,0],[0,2],[0,2],[2,0],[2,0],[2,0],[2,0],[1,0],[2,0],[3,0],[2,0],[3,0],[3,0],[3,0],[3,0],[2,0],[1,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]];
 function speakingPose(t){
   if(t<.10||t>=3.10)return 0;
-  if(t<.21||t>=2.99)return -1;
-  if(t<.34||t>=2.89)return -2;
-  return -3;
+  if(t<.21||t>=2.99)return 1;
+  if(t<.34||t>=2.89)return 2;
+  return 3;
 }
 function speakingHead(base,makeCanvas,t,memo){
   const [amount,shape]=mouthTrack[Math.min(mouthTrack.length-1,Math.max(0,Math.floor(t*30)))]??[0,0];
@@ -395,17 +395,17 @@ function speakingHead(base,makeCanvas,t,memo){
   const tile=makeCanvas(base.width,base.height),g=tile.getContext('2d');
   g.drawImage(base,0,0);
   const w=shape===1?9.6:shape===2?8.0:11.0;
-  const l=60.5-w/2,r=60.5+w/2,baseY=44.1,open=.48+amount*.55;
+  const l=81.6-w/2,r=81.6+w/2,baseY=44.05,open=.48+amount*.55;
   // Only this small mouth shape moves. Keep the eyes, glasses, beard
-  // and head angle exactly as in the approved left look.
+  // and head angle exactly as in the approved right look.
   g.fillStyle='rgba(58,32,29,.78)';
   g.beginPath();g.moveTo(l,baseY-.15);
-  g.quadraticCurveTo(60.4,baseY-1.3,r,baseY+.1);
-  g.quadraticCurveTo(60.8,baseY+open*1.5,l,baseY-.15);g.fill();
+  g.quadraticCurveTo(81.5,baseY-1.3,r,baseY+.1);
+  g.quadraticCurveTo(81.8,baseY+open*1.5,l,baseY-.15);g.fill();
   if(amount>=3&&shape!==2){
     g.strokeStyle='rgba(226,199,168,.57)';g.lineWidth=.57;
     g.beginPath();g.moveTo(l+2,baseY+.06);
-    g.quadraticCurveTo(60.2,baseY+.6,r-2,baseY+.27);g.stroke();
+    g.quadraticCurveTo(81.4,baseY+.6,r-2,baseY+.27);g.stroke();
   }
   memo.set(k,tile);return tile;
 }
@@ -520,8 +520,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
         let face=seatedCue?seatedHeads[headIndex]:headSprite;
         if(speaking&&!quiet.matches){
           const t=line.currentTime,pose=speakingPose(t);
-          if(pose===-3)face=speakingHead(seatedHeads[0],makeCanvas,t,mouths);
-          else if(pose)face=seatedHeads[pose+3];
+          if(pose===3)face=speakingHead(seatedHeads[5],makeCanvas,t,mouths);
+          else if(pose)face=seatedHeads[pose+2];
         }
         restBack(c,frames[0],face,shoes,settledAtlas,shoulder,x,actorY,scale,settleT);
       }
