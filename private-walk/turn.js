@@ -107,12 +107,42 @@ function dyeShoes(frame,color,makeCanvas){
   ctx.putImageData(out,0,0);
   return {...frame,base:tile,pixels:out,sprites:new Map(),walk:new Map()};
 }
+function bindShirtPalette(palette,onOutfit){
+  if(!palette)return;
+  const toggle=palette.querySelector('[data-shirt-toggle]'),panel=palette.querySelector('[data-shirt-panel]');
+  const custom=palette.querySelector('input[type=color]'),colors=[...palette.querySelectorAll('[data-shirt-color]')];
+  const patterns=[...palette.querySelectorAll('[data-shirt-pattern]')],status=palette.querySelector('[data-shirt-status]');
+  let color='',pattern='plaid',choice=null,colorName='Original';
+  const setOpen=(open,restore=true)=>{
+    if(open)palette.dispatchEvent(new CustomEvent('wardrobe-open',{bubbles:true}));
+    panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+    if(open)(choice??colors[0]).focus({preventScroll:true});
+    else if(restore)toggle.focus({preventScroll:true});
+  };
+  const set=()=>{
+    colors.forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));
+    patterns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shirtPattern===pattern)));
+    status.textContent=colorName+', '+pattern+'.';
+    onOutfit(color||pattern!=='plaid'?{color:color||'91634c',pattern}:null);
+  };
+  toggle.addEventListener('click',()=>setOpen(panel.hidden));
+  palette.querySelector('[data-shirt-close]').addEventListener('click',()=>setOpen(false));
+  for(const b of colors)b.addEventListener('click',()=>{color=b.dataset.shirtColor;choice=b;colorName=b.textContent.trim();set();});
+  for(const b of patterns)b.addEventListener('click',()=>{pattern=b.dataset.shirtPattern;set();});
+  custom.addEventListener('input',()=>{color=custom.value.slice(1);choice=null;colorName='Custom color';set();});
+  palette.querySelector('[data-shirt-reset]').addEventListener('click',()=>{color='';pattern='plaid';choice=colors[0];colorName='Original';set();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();setOpen(false);}});
+  document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!palette.contains(e.target))setOpen(false,false);});
+  document.addEventListener('wardrobe-open',e=>{if(!panel.hidden&&e.target!==palette)setOpen(false,false);});
+  choice=colors[0];palette.hidden=false;
+}
 function bindShoePalette(palette,onColor){
   if(!palette)return;
   const toggle=palette.querySelector('[data-shoe-toggle]'),panel=palette.querySelector('[data-shoe-panel]');
   const close=palette.querySelector('[data-shoe-close]'),custom=palette.querySelector('input[type=color]');
   const choices=Array.from(palette.querySelectorAll('[data-shoe-color]')),status=palette.querySelector('[data-shoe-status]');
   const setOpen=(open,restore=true)=>{
+    if(open)palette.dispatchEvent(new CustomEvent('wardrobe-open',{bubbles:true}));
     panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
     if(open)(choices.find(b=>b.getAttribute('aria-pressed')==='true')??custom).focus({preventScroll:true});
     else if(restore)toggle.focus({preventScroll:true});
@@ -128,7 +158,115 @@ function bindShoePalette(palette,onColor){
   custom.addEventListener('input',()=>setColor(custom.value.slice(1),null,'Custom color'));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();setOpen(false);}});
   document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!palette.contains(e.target))setOpen(false,false);});
+  document.addEventListener('wardrobe-open',e=>{if(!panel.hidden&&e.target!==palette)setOpen(false,false);});
   palette.hidden=false;
+}
+// Shirt panels traced in sprite coordinates. Each seated atlas follows the
+// shoulders, cuffs and hem separately, leaving head, hands and jeans alone.
+const standingShirts=[
+ [[8,138],[9,106],[21,77],[35,63],[51,62],[58,60],[63,72],[71,75],[78,63],[96,59],[110,69],[129,106],[132,133],[114,138],[106,132],[107,172],[100,179],[79,182],[48,179],[35,174],[33,133],[26,138]],
+ [[8,140],[9,102],[17,81],[32,66],[47,59],[55,60],[60,69],[67,73],[71,62],[88,65],[104,82],[114,110],[115,134],[100,138],[102,173],[96,179],[73,181],[48,178],[36,173],[30,145],[26,135]],
+ [[10,167],[10,115],[12,88],[18,68],[28,57],[42,55],[52,59],[58,76],[66,87],[75,113],[77,176],[68,179],[52,170],[45,157],[35,154],[32,132],[21,131],[19,150],[22,173],[11,175]],
+ [[8,132],[10,107],[23,77],[39,58],[69,55],[88,62],[98,85],[104,105],[105,130],[91,139],[84,134],[91,173],[67,179],[31,181],[15,175],[15,137]],
+ [[9,139],[10,117],[18,91],[28,71],[44,60],[60,58],[81,57],[104,64],[124,87],[132,118],[131,142],[116,144],[108,139],[108,172],[103,177],[83,181],[59,181],[34,176],[30,145],[27,138]],
+ [[16,134],[20,106],[31,84],[42,65],[55,57],[79,56],[96,63],[110,83],[117,113],[116,140],[103,147],[99,139],[100,173],[87,179],[58,179],[36,173],[30,145],[28,134]],
+ [[10,180],[10,124],[14,102],[22,84],[23,69],[33,60],[47,59],[62,57],[69,61],[76,80],[77,114],[77,177],[71,179],[53,170],[50,137],[40,132],[35,145],[34,172]],
+ [[14,137],[16,109],[25,89],[32,71],[44,63],[52,63],[57,70],[62,73],[68,64],[85,60],[101,67],[113,83],[119,111],[117,138],[105,147],[93,142],[93,168],[87,179],[64,179],[42,175],[29,167],[29,145],[26,134]]
+];
+const shirtSeatedGeometry=[
+ // cuff-lefts, the curved hem, cuff-rights; each shape has matching points.
+ [[36,134],[39,108],[50,79],[58,67],[76,62],[89,69],[99,69],[113,62],[134,67],[144,93],[153,119],[156,134],[141,141],[135,133],[133,171],[124,177],[96,180],[67,177],[57,172],[58,135],[50,140]],
+ [[45,126],[43,106],[46,81],[55,66],[68,61],[77,66],[88,75],[101,62],[130,63],[149,77],[160,96],[168,113],[149,124],[136,120],[134,150],[120,154],[90,165],[79,157],[64,160],[63,120],[56,127]],
+ [[49,122],[47,102],[49,81],[56,65],[71,61],[80,68],[87,77],[99,62],[128,61],[148,75],[160,92],[168,109],[153,119],[136,118],[137,145],[118,149],[90,157],[81,156],[66,156],[66,116],[58,123]],
+ [[35,137],[37,115],[38,88],[38,65],[57,61],[69,66],[79,76],[96,61],[120,61],[140,71],[152,97],[164,132],[152,142],[138,138],[128,153],[108,164],[91,149],[78,154],[62,158],[57,137],[53,143]]
+];
+function shirtMix(a,b,t){
+  return a.map(([x,y],i)=>[mix(x,b[i][0],t),mix(y,b[i][1],t)]);
+}
+function seatedShirtShape(kind,index){
+  const [standing,leaning,landing,rest]=shirtSeatedGeometry;
+  if(kind==='descent')return shirtMix(standing,leaning,swingEase(clamp((index-3)/13,0,1)));
+  if(kind==='plant')return shirtMix(leaning,landing,swingEase(index/24));
+  return shirtMix(landing,rest,swingEase(index/19));
+}
+function recolorShirt(tile,makeCanvas,shape,outfit,xOffset=0,yOffset=0,faceView=true){
+  const w=tile.width,h=tile.height,ctx=tile.getContext('2d',{willReadFrequently:true});
+  const data=ctx.getImageData(0,0,w,h),d=data.data;
+  const mask=makeCanvas(w,h),m=mask.getContext('2d',{willReadFrequently:true});
+  m.beginPath();shape.forEach(([x,y],i)=>i?m.lineTo(x-xOffset,y-yOffset):m.moveTo(x-xOffset,y-yOffset));m.closePath();m.fill();
+  const weights=m.getImageData(0,0,w,h).data, sums=new Uint32Array((w+1)*(h+1)),counts=new Uint32Array(sums.length);
+  const lumas=new Uint8Array(w*h),blend=new Uint8Array(w*h), stride=w+1;
+  const collarX=shape[6][0],collarY=shape[6][1];
+  const center=faceView?collarX:(Math.min(...shape.map(a=>a[0]))+Math.max(...shape.map(a=>a[0])))/2;
+  const tail=Math.max(...shape.map(a=>a[1]));
+  const minX=Math.min(...shape.map(a=>a[0])),maxX=Math.max(...shape.map(a=>a[0]));
+  for(let y=0;y<h;y++){
+    let run=0,count=0;
+    for(let x=0;x<w;x++){
+      const i=y*w+x,p=i*4,r=d[p],g=d[p+1],b=d[p+2];
+      let a=weights[p+3],X=x+xOffset,Y=y+yOffset;
+      const l=lumas[i]=Math.round(r*.30+g*.56+b*.14);
+      if(a&&d[p+3]>9){
+        const edge=Math.abs(X-center);
+        const nearCuff=Y>111&&(faceView?edge>(Y<126?34:27):Math.min(X-minX,maxX-X)<(maxX-minX)*.22);
+        const skin=nearCuff?clamp((r-153)/21,0,1)*clamp((r-g-22)/12,0,1):0;
+        const neck=faceView&&Y<=collarY+4&&Math.abs(X-collarX)<15?clamp((14-(r-g))/9,0,1):0;
+        const denim=Y>tail-17?clamp((4-(r-g))/8,0,1)*clamp((6-(r-b))/12,0,1):0;
+        const olive=faceView&&Y>tail-25&&Math.abs(X-center)<17?clamp((8-(r-g))/8,0,1)*clamp((g-b-8)/15,0,1):0;
+        a=Math.round(a*(1-Math.max(skin,neck,denim,olive)));
+        blend[i]=a;
+        if(a>145){run+=l;count++;}
+      }
+      const j=(y+1)*stride+x+1;sums[j]=sums[j-stride]+run;counts[j]=counts[j-stride]+count;
+    }
+  }
+  const color=outfit.color.match(/.{2}/g).map(x=>parseInt(x,16));
+  const mean=.30*color[0]+.56*color[1]+.14*color[2],pattern=outfit.pattern;
+  const integral=(a,x0,y0,x1,y1)=>a[y1*stride+x1]-a[y1*stride+x0]-a[y0*stride+x1]+a[y0*stride+x0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,a=blend[i]/255;if(!a)continue;
+    const p=i*4,X=x+xOffset,Y=y+yOffset,l=lumas[i];
+    let L=l,shift=0;
+    if(pattern!=='plaid'){
+      const left=Math.max(0,x-5),up=Math.max(0,y-5),right=Math.min(w,x+6),down=Math.min(h,y+6);
+      const n=integral(counts,left,up,right,down),s=integral(sums,left,up,right,down);
+      L=n?mix(s/n,l,.15):l;
+      const u=X-center+.042*(Y-collarY)+1.65*Math.sin((Y-collarY)/15);
+      const v=(Y-collarY)*100/Math.max(60,tail-collarY)+2.1*Math.cos((X-center)/21);
+      const stripe=t=>clamp((2.6-Math.abs(wrap(t,13)-6.5))/1.3,0,1);
+      if(pattern==='stripes')shift=36*stripe(u)-5;
+      if(pattern==='checks')shift=19*stripe(u)+22*stripe(v)-12;
+    }
+    const brightness=clamp((L-48)/68,.04,1.5),light=(brightness-.66)*(mean*.64+35)+shift;
+    const strength=pattern==='plaid'?.88:.97;
+    for(let k=0;k<3;k++)d[p+k]=mix(d[p+k],color[k]+light, a*strength);
+  }
+  ctx.putImageData(data,0,0);return tile;
+}
+function shirtFrame(frame,outfit,makeCanvas){
+  if(!outfit||frame.viewIndex==null)return frame;
+  const tile=makeCanvas(frame.base.width,frame.base.height);
+  tile.getContext('2d',{willReadFrequently:true}).drawImage(frame.base,0,0);
+  const view=frame.viewIndex,polygon=standingShirts[view];
+  recolorShirt(tile,makeCanvas,polygon,outfit,0,0,[0,1,7].includes(view));
+  return {...frame,base:tile,pixels:tile.getContext('2d').getImageData(0,0,tile.width,tile.height),sprites:new Map(),walk:new Map()};
+}
+function shirtTile(atlas,kind,index,dye,shoulder=null){
+  if(!dye)return null;
+  const key=kind+':'+index;
+  if(dye.cache.has(key))return dye.cache.get(key);
+  const height={descent:348,plant:300,clean:252}[kind];
+  const width=188,columns=kind==='descent'?6:5,h=Math.min(164,height-66);
+  const x=(index%columns)*width,y=Math.floor(index/columns)*height+66;
+  const tile=dye.makeCanvas(width,h),g=tile.getContext('2d',{willReadFrequently:true});
+  g.drawImage(atlas,x,y,width,h,0,0,width,h);
+  if(shoulder&&index>2){
+    g.clearRect(30,0,58,44);
+    g.drawImage(shoulder,58*(index%columns),44*Math.floor(index/columns),58,44,30,0,58,44);
+  }
+  recolorShirt(tile,dye.makeCanvas,seatedShirtShape(kind,index),dye.outfit,0,66);
+  dye.cache.set(key,tile);
+  return tile;
 }
 function armOffset(x,y,points,phase){
   let vx=0,vy=0;
@@ -405,7 +543,7 @@ function drawSneakers(c,shoes,x,ground,scale,plant){
     c.drawImage(part.img,x+sx*scale,ground-(342.72-319)*scale,part.img.width*scale,part.img.height*scale);
   }
 }
-function videoDescent(c,frame,head,shoes,atlas,planted,x,ground,scale,progress){
+function videoDescent(c,frame,head,shoes,atlas,planted,x,ground,scale,progress,dye=null){
   const lock=.43;
   let height,dx;
   if(planted&&progress>=lock){
@@ -413,25 +551,37 @@ function videoDescent(c,frame,head,shoes,atlas,planted,x,ground,scale,progress){
     [height,dx]=plantedAnchors[i];
     const top=ground-height*scale;
     const span=Math.max(0,height-66-17);
-    c.drawImage(planted,188*(i%5),300*Math.floor(i/5)+66,188,span,
-      x-94*scale,top+66*scale,188*scale,span*scale);
+    const sx=188*(i%5),sy=300*Math.floor(i/5)+66;
+    const fabric=shirtTile(planted,'plant',i,dye),tall=Math.min(span,fabric?.height??0);
+    if(tall)c.drawImage(fabric,0,0,188,tall,x-94*scale,top+66*scale,188*scale,tall*scale);
+    if(span>tall)c.drawImage(planted,sx,sy+tall,188,span-tall,x-94*scale,top+(66+tall)*scale,188*scale,(span-tall)*scale);
   }else{
     const i=Math.round((planted?clamp(progress/lock,0,1)*16:clamp(progress,0,1)*(descentAnchors.length-1)));
     [height,dx]=descentAnchors[i];
     const top=ground-height*scale;
     const span=Math.max(0,height-66-17);
-    c.drawImage(atlas,188*(i%6),348*Math.floor(i/6)+66,188,span,
-      x-94*scale,top+66*scale,188*scale,span*scale);
+    const sx=188*(i%6),sy=348*Math.floor(i/6)+66;
+    const fabric=shirtTile(atlas,'descent',i,dye),tall=Math.min(span,fabric?.height??0);
+    if(tall)c.drawImage(fabric,0,0,188,tall,x-94*scale,top+66*scale,188*scale,tall*scale);
+    if(span>tall)c.drawImage(atlas,sx,sy+tall,188,span-tall,x-94*scale,top+(66+tall)*scale,188*scale,(span-tall)*scale);
   }
   drawSneakers(c,shoes,x,ground,scale,swingEase(clamp(progress/.43,0,1)));
   c.drawImage(head,x+(dx-frame.anchor)*scale,ground-height*scale,head.width*scale,head.height*scale);
 }
 // The existing landing is unchanged. Ease the upper body into the backrest
 // afterwards while retaining the exact pelvis, shoes and original face.
-function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress){
+function restBack(c,frame,head,shoes,atlas,shoulder,x,ground,scale,progress,dye=null){
   const i=Math.round(clamp(progress,0,1)*19),t=swingEase(i/19),top=ground-252*scale;
   const col=i%5,row=Math.floor(i/5),left=x-94*scale;
-  const part=(a,sx,sy,w,h,dx,dy)=>c.drawImage(a,sx,sy,w,h,left+dx*scale,top+dy*scale,w*scale,h*scale);
+  const fabric=shirtTile(atlas,'clean',i,dye,shoulder);
+  const part=(a,sx,sy,w,h,dx,dy)=>{
+    if(fabric&&a===atlas){
+      const from=sy-(252*row+66),tall=Math.min(h,Math.max(0,fabric.height-from));
+      if(tall)c.drawImage(fabric,sx-188*col,from,w,tall,left+dx*scale,top+dy*scale,w*scale,tall*scale);
+      if(h>tall)c.drawImage(a,sx,sy+tall,w,h-tall,left+dx*scale,top+(dy+tall)*scale,w*scale,(h-tall)*scale);
+    }else if(fabric&&a===shoulder)c.drawImage(fabric,30,0,w,h,left+dx*scale,top+dy*scale,w*scale,h*scale);
+    else c.drawImage(a,sx,sy,w,h,left+dx*scale,top+dy*scale,w*scale,h*scale);
+  };
   if(shoulder&&i>2){
     // Replace this rectangle, don't overlay it: the old silhouette is not drawn.
     part(atlas,188*col,252*row+66,30,44,0,66);
@@ -502,13 +652,13 @@ function concertPlayer(audio){
   }
   return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close,onChange(fn){onChange=fn;}};
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null,shirtPalette=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
-  let shoeColor='',variants=new Map(),dyedSneakers=null;
+  let shoeColor='',variants=new Map(),dyedSneakers=null,dye=null;
   const shoeFrame=i=>{
-    if(!shoeColor)return frames[i];
-    if(!variants.has(i))variants.set(i,dyeShoes(frames[i],shoeColor,makeCanvas));
+    if(!shoeColor&&!dye)return frames[i];
+    if(!variants.has(i))variants.set(i,shirtFrame(dyeShoes(frames[i],shoeColor,makeCanvas),dye?.outfit,makeCanvas));
     return variants.get(i);
   };
   const floor=makeCanvas(1,1),room=backdrop?makeCanvas(1,1):null,glance=occasionalGlance(performance.now());let floorInfo=null,floorKey='';
@@ -660,7 +810,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       }
     }else if(sitT<=0)shadow(x,actorY,Math.max(3,image.width*scale*.39),Math.max(2,size*.018),.57);
     if(sitT>0){
-      const activeShoes=shoeColor&&shoes?(dyedSneakers??=originalSneakers(shoeFrame(0),makeCanvas)):shoes;
+      const activeShoes=shoeColor&&shoes?(dyedSneakers??=originalSneakers(dyeShoes(frames[0],shoeColor,makeCanvas),makeCanvas)):shoes;
       const spread=swingEase(clamp((sitT-.038)/.51,0,1));
       const ls=planted?33:mix(29,49,spread),rs=planted?34:mix(30,49,spread);
       shadow(x-ls*scale,actorY-2*scale,Math.max(3,20*scale),Math.max(2,4*scale),.61);
@@ -683,9 +833,9 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
             face=seatedHeads[returning<66?5:returning<165?4:3];
           }
         }
-        restBack(c,frames[0],face,activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT);
+        restBack(c,frames[0],face,activeShoes,settledAtlas,shoulder,x,actorY,scale,settleT,dye);
       }
-      else if(descent)videoDescent(c,frames[0],headSprite,activeShoes,descent,planted,x,actorY,scale,videoT);
+      else if(descent)videoDescent(c,frames[0],headSprite,activeShoes,descent,planted,x,actorY,scale,videoT,dye);
       else articulatedSit(c,shoeFrame(0),seat,sitTile,x,actorY,scale,sitT);
       return;
     }
@@ -774,6 +924,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const setIdle=()=>{cancelAnimationFrame(queued);queued=0;if(quiet.matches)cancelWalk(performance.now());if(!document.hidden&&!quiet.matches)queued=requestAnimationFrame(animate);else if(!document.hidden)redraw(performance.now());};
   document.addEventListener('visibilitychange',setIdle);quiet.addEventListener?.('change',setIdle);
   resize();setIdle();
+  bindShirtPalette(shirtPalette,outfit=>{
+    dye=outfit?{outfit,makeCanvas,cache:new Map()}:null;
+    variants=new Map();
+    redraw(performance.now());
+  });
   bindShoePalette(shoePalette,hex=>{
     if(hex&&!/^[a-f0-9]{6}$/i.test(hex))return;
     shoeColor=hex;variants=new Map();dyedSneakers=null;
@@ -808,10 +963,10 @@ async function openSprite(value,line,stopAudio){
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]'),shirtPalette=document.querySelector('[data-shirt-palette]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette,shirtPalette);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }
