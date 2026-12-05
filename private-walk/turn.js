@@ -693,9 +693,14 @@ function concertPlayer(audio){
   }
   return {open(){track(0);},close,next(){if(active())track(index+1);},active,failedStream:close,onChange(fn){onChange=fn;}};
 }
-function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null,shirtPalette=null,standButton=null){
+function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,walkButton=null,seat=null,descent=null,planted=null,settledAtlas=null,shoulder=null,line=null,speakButton=null,concert=null,stopAudio=null,stopButton=null,shoePalette=null,shirtPalette=null,standButton=null,photo=null,viewSwitch=null){
   const c=canvas.getContext('2d'),quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let angle=0,queued=0,w=0,h=0,base=1,view={zoom:1,x:0,y:0};
+  let eyes=false, avatarView=null, eyeView={zoom:1,x:0,y:0}, eyePaintKey='';
+  const avatarCamera=viewSwitch?.querySelector('[data-camera="avatar"]'),eyesCamera=viewSwitch?.querySelector('[data-camera="eyes"]');
+  const originalLabel=canvas.getAttribute('aria-label');
+  const eyeMatte=photo?makeCanvas(1,1):null;
+  let eyeMatteKey='';
   let shoeColor='',variants=new Map(),dyedSneakers=null,dye=null;
   const shoeFrame=i=>{
     if(!shoeColor&&!dye)return frames[i];
@@ -717,6 +722,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
   const updateSpeech=()=>{
+    if(viewSwitch)viewSwitch.hidden=!photo||!seated;
     if(walkButton)walkButton.hidden=!backdrop||seated||standAt!==Infinity;
     if(standButton){
       standButton.hidden=!seated&&standAt===Infinity;
@@ -793,6 +799,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(!seated||standAt!==Infinity)return;
     const now=performance.now();
     focusWalkOnReturn=document.activeElement===standButton;
+    if(eyes)setCamera(false);
     stopReturnAt=-Infinity;
     seated=false;
     if(quiet.matches)finishReturn();
@@ -823,13 +830,14 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   const smaller=toolbar?.querySelector('[data-zoom="out"]'),larger=toolbar?.querySelector('[data-zoom="in"]');
   const reset=toolbar?.querySelector('[data-zoom="reset"]');
   function redraw(now){
-    c.fillStyle=cream;c.fillRect(0,0,w,h);
     if(walkAt!==Infinity&&now>=walkAt+(seat?sitStart+sitDuration+(settledAtlas?settleDuration:0):approachEnd)){
       walkAt=Infinity;position=approachDepth;angle=0;seated=!!seat;
       if(walkButton)walkButton.disabled=false;
       updateSpeech();
     }
     if(standAt!==Infinity&&now>=standAt+riseEnd+returnPause+2*returnStepDuration)finishReturn();
+    if(eyes){paintEyes();return;}
+    c.fillStyle=cream;c.fillRect(0,0,w,h);
     const standMs=standAt!==Infinity?now-standAt:Infinity;
     const rising=standMs<riseEnd;
     const walkMs=now-walkAt;
@@ -914,6 +922,45 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
     }else c.drawImage(image,left,top,image.width*scale,image.height*scale);
   }
+  function photoFit(){return Math.min(w/(photo.width*(w<h?.89:1)),h/photo.height);}
+  function capCamera(camera){
+    if(!eyes)return capView(camera,w,h,base);
+    const zoom=clamp(camera.zoom,1,3),fit=photoFit()*zoom;
+    const x=Math.max(0,(photo.width*fit-w)/2),y=Math.max(0,(photo.height*fit-h)/2);
+    return {zoom,x:clamp(camera.x,-x,x),y:clamp(camera.y,-y,y)};
+  }
+  function paintEyes(){
+    const key=[w,h,view.zoom,view.x,view.y].join('/');
+    if(key===eyePaintKey)return;
+    eyePaintKey=key;
+    const matteKey=w+'/'+h;
+    if(matteKey!==eyeMatteKey){
+      eyeMatteKey=matteKey;
+      const ratio=Math.min(1,340/Math.max(w,h));
+      eyeMatte.width=Math.max(1,Math.round(w*ratio));eyeMatte.height=Math.max(1,Math.round(h*ratio));
+      const g=eyeMatte.getContext('2d'),a=eyeMatte.width,b=eyeMatte.height;
+      const s=Math.max(a/photo.width,b/photo.height)*1.22;
+      g.fillStyle='#251915';g.fillRect(0,0,a,b);
+      g.filter='blur(14px)';g.drawImage(photo,(a-photo.width*s)/2,(b-photo.height*s)/2,photo.width*s,photo.height*s);
+      g.filter='none';g.fillStyle='#180f0d9c';g.fillRect(0,0,a,b);
+    }
+    c.drawImage(eyeMatte,0,0,w,h);
+    const s=photoFit()*view.zoom,dw=photo.width*s,dh=photo.height*s;
+    c.drawImage(photo,(w-dw)/2+view.x,(h-dh)/2+view.y,dw,dh);
+  }
+  function setCamera(next){
+    if(eyes===next||(next&&(!seated||!photo)))return;
+    if(next)avatarView=view;else eyeView=view;
+    eyes=next;eyePaintKey='';
+    pointers.clear();mode=null;initial=null;pinch=null;
+    document.body.dataset.camera=eyes?'eyes':'avatar';
+    canvas.setAttribute('aria-label',eyes?'His view from the couch: TV and cabinet to the left, open doorway to the right. Use plus and minus to zoom.':originalLabel);
+    avatarCamera?.setAttribute('aria-pressed',String(!eyes));
+    eyesCamera?.setAttribute('aria-pressed',String(eyes));
+    show(capCamera(eyes?eyeView:avatarView));
+  }
+  avatarCamera?.addEventListener('click',()=>setCamera(false));
+  eyesCamera?.addEventListener('click',()=>setCamera(true));
   function show(next){
     view=next;
     if(smaller)smaller.disabled=view.zoom<=1;
@@ -921,14 +968,18 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(reset){const pct=Math.round(view.zoom*100);reset.textContent=pct+'%';reset.setAttribute('aria-label','Reset zoom, currently '+pct+' percent');}
     redraw(performance.now());
   }
-  const zoomBy=(factor,ax=w/2,ay=h/2,bx=ax,by=ay)=>show(zoomViewAbout(view,factor,w,h,base,ax,ay,bx,by));
-  const panBy=(x,y)=>show(capView({...view,x:view.x+x,y:view.y+y},w,h,base));
+  const zoomBy=(factor,ax=w/2,ay=h/2,bx=ax,by=ay)=>{
+    if(!eyes){show(zoomViewAbout(view,factor,w,h,base,ax,ay,bx,by));return;}
+    const zoom=clamp(view.zoom*factor,1,3),r=zoom/view.zoom;
+    show(capCamera({zoom,x:bx-w/2-(ax-w/2-view.x)*r,y:by-h/2-(ay-h/2-view.y)*r}));
+  };
+  const panBy=(x,y)=>show(capCamera({...view,x:view.x+x,y:view.y+y}));
   const resetZoom=()=>show({zoom:1,x:0,y:0});
   const spin=steps=>{if(standAt!==Infinity)return;const now=performance.now();cancelWalk(now);angle=wrap(angle+steps,angles);redraw(now);};
   function resize(){
     w=innerWidth;h=innerHeight;const dpr=Math.min(2,devicePixelRatio||1);
     canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
-    c.setTransform(dpr,0,0,dpr,0,0);base=Math.max(24,Math.min(h*.70,w*1.30,530));show(capView(view,w,h,base));
+    c.setTransform(dpr,0,0,dpr,0,0);base=Math.max(24,Math.min(h*.70,w*1.30,530));eyePaintKey='';show(capCamera(view));
   }
   function animate(now){redraw(now);queued=requestAnimationFrame(animate);}
   const currentPinch=()=>{
@@ -956,7 +1007,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(!mode){
       const totalX=next.x-initial.x,totalY=next.y-initial.y;
       if(Math.hypot(totalX,totalY)<5)return;
-      mode=view.zoom>1&&(e.shiftKey||Math.abs(totalY)>Math.abs(totalX))?'pan':'spin';
+      mode=eyes||view.zoom>1&&(e.shiftKey||Math.abs(totalY)>Math.abs(totalX))?'pan':'spin';
       dx=totalX;dy=totalY;
     }
     if(mode==='pan')panBy(dx,dy);
@@ -968,11 +1019,16 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     const units=e.deltaMode===1?17:e.deltaMode===2?110:1;
     const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
     if(!delta)return;e.preventDefault();
-    if(e.ctrlKey||e.metaKey)zoomBy(Math.exp(clamp(-delta*units*.003,-.42,.42)),e.clientX,e.clientY);
+    if(eyes||e.ctrlKey||e.metaKey)zoomBy(Math.exp(clamp(-delta*units*.003,-.42,.42)),e.clientX,e.clientY);
     else spin(clamp(delta*units/94,-1.5,1.5));
   },{passive:false});
   canvas.addEventListener('keydown',e=>{
-    if(e.key==='+'||e.key==='=')zoomBy(1.25);
+    if(eyes&&e.key==='Escape'){setCamera(false);avatarCamera?.focus({preventScroll:true});}
+    else if(eyes&&e.key==='Home')resetZoom();
+    else if(eyes&&e.key.startsWith('Arrow')){
+      panBy(e.key==='ArrowLeft'?52:e.key==='ArrowRight'?-52:0,e.key==='ArrowUp'?52:e.key==='ArrowDown'?-52:0);
+    }
+    else if(e.key==='+'||e.key==='=')zoomBy(1.25);
     else if(e.key==='-')zoomBy(1/1.25);
     else if(e.key==='0')resetZoom();
     else if(e.key==='Home'){if(standAt!==Infinity)return;const now=performance.now();cancelWalk(now);angle=0;redraw(now);}
@@ -1013,25 +1069,25 @@ async function openSprite(value,line,stopAudio){
     const packed=new Uint8Array(await res.arrayBuffer());
     return crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
   }
-  async function imageAt(path){
+  async function imageAt(path,type='image/webp'){
     const data=await unpack(path);
-    const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
+    const url=URL.createObjectURL(new Blob([data],{type}));
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null]);
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData,photo]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null,imageAt('./seat-view.enc','image/jpeg').catch(()=>null)]);
   if(line&&lineData){
     line.src=URL.createObjectURL(new Blob([lineData],{type:'audio/mpeg'}));
   }
   if(stopAudio&&stopData)stopAudio.src=URL.createObjectURL(new Blob([stopData],{type:'audio/mpeg'}));
-  return {frames:artFrames(sprite,makeCanvas),backdrop,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  return {frames:artFrames(sprite,makeCanvas),backdrop,photo,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
-  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),standButton=document.querySelector('[data-stand]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]'),shirtPalette=document.querySelector('[data-shirt-palette]');let opening=false;
+  const button=form.querySelector('button'),toolbar=document.querySelector('.viewZoom'),walkButton=document.querySelector('[data-walk]'),standButton=document.querySelector('[data-stand]'),audio=document.querySelector('[data-line]'),speakButton=document.querySelector('[data-speak]'),stopButton=document.querySelector('[data-stop]'),stopMedia=document.querySelector('[data-stop-line]'),shoePalette=document.querySelector('[data-shoe-palette]'),shirtPalette=document.querySelector('[data-shirt-palette]'),viewSwitch=document.querySelector('[data-view-switch]');let opening=false;
   async function unlock(key){
     if(opening)return;opening=true;button.disabled=true;status.textContent='';
-    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette,shirtPalette,standButton);}
+    try{const {frames,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,line,stopAudio,photo}=await openSprite(key.trim(),audio,stopMedia);input.value='';form.hidden=true;canvas.hidden=false;if(toolbar)toolbar.hidden=false;const concert=concertPlayer(line);scene(canvas,frames,makeCanvas,toolbar,headAngles,backdrop,walkButton,seat,descent,planted,settledAtlas,shoulder,line,speakButton,concert,stopAudio,stopButton,shoePalette,shirtPalette,standButton,photo,viewSwitch);}
     catch{form.hidden=false;status.textContent='Could not open the viewer. Use the access code from your private link.';}
     finally{opening=false;button.disabled=false;}
   }

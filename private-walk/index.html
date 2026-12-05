@@ -53,8 +53,9 @@
 
 .shirtReset{color:inherit;background:transparent;cursor:pointer;min-height:44px;width:100%;margin-top:5px;padding:5px;font-size:.83rem;border:1px solid #cbb69e}
 .shirtReset:hover{background:#ecdbc2}
+.viewSwitch{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 58px);transform:translateX(-50%);display:flex;gap:4px;padding:4px;border:1px solid #cbb69e;border-radius:12px;background:#f9eedc;box-shadow:0 2px 12px #23180e45;white-space:nowrap}.viewSwitch[hidden]{display:none}.viewSwitch button{display:flex;align-items:center;gap:7px;min-height:44px;border-radius:8px;background:transparent;color:#4b3c2e;padding:6px 12px;font-size:14px;cursor:pointer}.viewSwitch button[aria-pressed=true]{background:#4b3c2e;color:#fff9f0}.viewSwitch button:focus-visible{outline:2px solid #8b654a;outline-offset:1px}.viewSwitch svg{width:22px;height:22px;flex:none}body[data-camera=eyes] .shoePalette{display:none}
 </style>
-<script src="./turn.js?v=35" defer></script>
+<script src="./turn.js?v=37" defer></script>
 </head><body>
 <canvas hidden tabindex="0" aria-label="Kevin on the dark wood floor and couch. Swipe, scroll, or use left and right arrows to rotate. Pinch or use the zoom controls to zoom."></canvas>
 <div class="viewZoom" role="group" aria-label="Viewer zoom" hidden>
@@ -103,6 +104,10 @@
 </div><button class="shirtReset" type="button" data-shirt-reset>Reset to original plaid</button>
 <span class="visuallyHidden" role="status" data-shirt-status></span>
 </section></div>
+<div class="viewSwitch" data-view-switch role="group" aria-label="Camera view" hidden>
+<button type="button" data-camera="avatar" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>Look at him</button>
+<button type="button" data-camera="eyes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>His view</button>
+</div>
 <div class="viewActions"><button class="viewWalk" type="button" data-walk hidden>Walk and Sit</button><button class="viewWalk" type="button" data-stand hidden>Stand and Return</button><button class="viewWalk musicAction" type="button" data-speak hidden disabled aria-label="Play Music" title="Play Music"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 17V5l8-2v12"/><path d="M11 17c0 1.35-1.34 2.5-3 2.5S5 18.6 5 17.5 6.34 15 8 15c1.17 0 2.25.3 3 1Zm8-2c0 1.35-1.34 2.5-3 2.5s-3-.9-3-2 1.34-2.5 3-2.5c1.17 0 2.25.3 3 1Z" fill="currentColor" stroke="none"/></svg></button><button class="viewWalk musicAction" type="button" data-stop hidden aria-label="Stop Music" title="Stop Music"><svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="translate(3.5 3.5) scale(.71)"><path d="M11 17V5l8-2v12"/><path d="M11 17c0 1.35-1.34 2.5-3 2.5S5 18.6 5 17.5 6.34 15 8 15c1.17 0 2.25.3 3 1Zm8-2c0 1.35-1.34 2.5-3 2.5s-3-.9-3-2 1.34-2.5 3-2.5c1.17 0 2.25.3 3 1Z" fill="currentColor" stroke="none"/></g><circle cx="12" cy="12" r="10"/><path d="m5 5 14 14" class="musicSlashGap"/><path d="m5 5 14 14"/></svg></button></div>
 <audio data-line preload="auto" hidden></audio>
 <audio data-stop-line preload="auto" hidden></audio>
