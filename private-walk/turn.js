@@ -720,12 +720,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   }
   let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
+  const fromCouch=()=>seated||standAt!==Infinity;
+  const eyesLabel=()=>`His view ${fromCouch()?'from the couch':'while standing'}: TV and cabinet to the left, open doorway to the right. Use plus and minus to zoom.`;
   const updateSpeech=()=>{
     if(viewSwitch)viewSwitch.hidden=!photo;
-    if(eyesCamera){
-      eyesCamera.disabled=!seated;
-      eyesCamera.title=seated?'His view':'His view is available once he sits';
-    }
+    if(eyes)canvas.setAttribute('aria-label',eyesLabel());
     if(walkButton)walkButton.hidden=!backdrop||seated||standAt!==Infinity;
     if(standButton){
       standButton.hidden=!seated&&standAt===Infinity;
@@ -802,7 +801,6 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     if(!seated||standAt!==Infinity)return;
     const now=performance.now();
     focusWalkOnReturn=document.activeElement===standButton;
-    if(eyes)setCamera(false);
     stopReturnAt=-Infinity;
     seated=false;
     if(quiet.matches)finishReturn();
@@ -925,13 +923,14 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
     }else c.drawImage(image,left,top,image.width*scale,image.height*scale);
   }
+  // While a walk plays, hold the previous eye view until he reaches the
+  // next pose. Both viewpoints use matching room art at their eye height.
   function eyeFrame(){
-    // Use art composed for this screen, rather than framing a photo with
-    // a second blurry copy. Keep both the TV and doorway in the mobile crop.
-    const art=w<h*.96?(photo.portrait??photo.wide):(photo.wide??photo.portrait);
-    const portrait=w<h*.96&&art===photo.portrait;
+    const room=fromCouch()?photo.seat:photo.standing;
+    const art=w<h*.96?(room.portrait??room.wide):(room.wide??room.portrait);
+    const portrait=w<h*.96&&art===room.portrait;
     const aspect=(w/h)/(art.width/art.height);
-    const xScale=portrait?clamp(aspect/.82,.72,1):1;
+    const xScale=portrait?clamp(aspect/(fromCouch()?.82:.86),.70,1):1;
     const fit=Math.max(w/(art.width*xScale),h/art.height);
     return {art,width:art.width*fit*xScale,height:art.height*fit};
   }
@@ -942,19 +941,19 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     return {zoom,x:clamp(camera.x,-x,x),y:clamp(camera.y,-y,y)};
   }
   function paintEyes(){
-    const key=[w,h,view.zoom,view.x,view.y].join('/');
+    const key=[fromCouch(),w,h,view.zoom,view.x,view.y].join('/');
     if(key===eyePaintKey)return;
     eyePaintKey=key;
     const {art,width,height}=eyeFrame(),dw=width*view.zoom,dh=height*view.zoom;
     c.drawImage(art,(w-dw)/2+view.x,(h-dh)/2+view.y,dw,dh);
   }
   function setCamera(next){
-    if(eyes===next||(next&&(!seated||!photo)))return;
+    if(eyes===next||(next&&!photo))return;
     if(next)avatarView=view;else eyeView=view;
     eyes=next;eyePaintKey='';
     pointers.clear();mode=null;initial=null;pinch=null;
     document.body.dataset.camera=eyes?'eyes':'avatar';
-    canvas.setAttribute('aria-label',eyes?'His view from the couch: TV and cabinet to the left, open doorway to the right. Use plus and minus to zoom.':originalLabel);
+    canvas.setAttribute('aria-label',eyes?eyesLabel():originalLabel);
     avatarCamera?.setAttribute('aria-pressed',String(!eyes));
     eyesCamera?.setAttribute('aria-pressed',String(eyes));
     show(capCamera(eyes?eyeView:avatarView));
@@ -1077,12 +1076,12 @@ async function openSprite(value,line,stopAudio){
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData,portrait,wide]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null,imageAt('./room-pov-portrait.enc').catch(()=>null),imageAt('./room-pov-wide.enc').catch(()=>null)]);
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData,portrait,wide,standPortrait,standWide]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null,imageAt('./room-pov-portrait.enc').catch(()=>null),imageAt('./room-pov-wide.enc').catch(()=>null),imageAt('./room-stand-portrait.enc').catch(()=>null),imageAt('./room-stand-wide.enc').catch(()=>null)]);
   if(line&&lineData){
     line.src=URL.createObjectURL(new Blob([lineData],{type:'audio/mpeg'}));
   }
   if(stopAudio&&stopData)stopAudio.src=URL.createObjectURL(new Blob([stopData],{type:'audio/mpeg'}));
-  return {frames:artFrames(sprite,makeCanvas),backdrop,photo:portrait||wide?{portrait,wide}:null,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  return {frames:artFrames(sprite,makeCanvas),backdrop,photo:portrait||wide?{seat:{portrait,wide},standing:{portrait:standPortrait??portrait,wide:standWide??wide}}:null,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');

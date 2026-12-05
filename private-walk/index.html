@@ -56,7 +56,7 @@
 .cameraTools{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:grid;justify-items:end;gap:7px}.cameraTools .viewZoom{position:static}
 .viewSwitch{display:flex;gap:4px;padding:4px;border:1px solid #cbb69e;border-radius:9px;background:#f9eedc;box-shadow:0 2px 12px #23180e30}.viewSwitch[hidden]{display:none}.viewSwitch button{display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:transparent;color:#4b3c2e;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.viewSwitch button[aria-pressed=true]{background:#4b3c2e;color:#fff9f0}.viewSwitch button:disabled{opacity:.35;cursor:default}.viewSwitch button:focus-visible{outline:2px solid #8b654a;outline-offset:1px}.viewSwitch svg{width:24px;height:24px}body[data-camera=eyes] .shoePalette{display:none}
 </style>
-<script src="./turn.js?v=39" defer></script>
+<script src="./turn.js?v=40" defer></script>
 </head><body>
 <canvas hidden tabindex="0" aria-label="Kevin on the dark wood floor and couch. Swipe, scroll, or use left and right arrows to rotate. Pinch or use the zoom controls to zoom."></canvas>
 <div class="cameraTools">
@@ -67,7 +67,7 @@
 </div>
 <div class="viewSwitch" data-view-switch role="group" aria-label="Camera view" hidden>
 <button type="button" data-camera="avatar" aria-pressed="true" aria-label="Look at him" title="Look at him"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></button>
-<button type="button" data-camera="eyes" aria-pressed="false" aria-label="His view" title="His view is available once he sits" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+<button type="button" data-camera="eyes" aria-pressed="false" aria-label="His view" title="His view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
 </div>
 </div>
 <div class="shoePalette" data-shoe-palette hidden>
