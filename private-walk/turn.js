@@ -883,14 +883,25 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     const swing=swingEase(quiet.matches?1:clamp((now-doorSwingAt)/doorSwingMs,0,1));
     const opened=walking?0:doorOpenGoal?swing:1-swing;
     const {wall,outside}=doorArt;
-    const zoom=Math.max(w/wall.width,h/wall.height)*(1+.18*p+.08*opened);
+    // Place the actor in the same scale and coordinate system as the
+    // jamb. A behind-the-shoulder camera follows him to the latch side.
+    const xl=.661,xr=.914,yt=.094,yb=.927,latch=.683,kDoor=yb-yt;
+    const narrow=w<h*.90,fit=Math.max(w/wall.width,h/wall.height);
+    const startZoom=fit,nearZoom=Math.max(fit,(narrow?1.52:1.69)*h/wall.height);
+    const reframe=swingEase(clamp((opened-.36)/.64,0,1));
+    const zoom=mix(mix(startZoom,nearZoom,p),fit*1.26,reframe);
     const aw=wall.width*zoom,ah=wall.height*zoom;
-    const ox=clamp(w*.52-aw*mix(.57,.785,p),w-aw,0),oy=clamp(h*.52-ah*.51,h-ah,0);
+    const back=shoeFrame(4),crop=Math.round(back.foot*mix(.53,.605,p));
+    const characterHeight=.89*kDoor*ah,nearTorso=characterHeight*crop/back.foot;
+    const nearHead=h+9-nearTorso;
+    const nearTop=nearHead-(1-.89+.024)*kDoor*ah;
+    const nearX=narrow?.708:.757;
+    const ox=clamp(w*.52-aw*mix(mix(.57,nearX,p),.785,reframe),w-aw,0);
+    const oy=clamp(mix(mix(h*.52-ah*.51,nearTop-ah*yt,p),h*.52-ah*.51,reframe),h-ah,0);
     c.drawImage(wall,ox,oy,aw,ah);
     if(opened>0){
       // Match the jamb on the exact wall plate; only the moving slab and
       // the space behind it change, so the window and banjo never jump.
-      const xl=.661, xr=.914, yt=.094, yb=.927;
       const x=ox+aw*xl,y=oy+ah*yt,dw=aw*(xr-xl),dh=ah*(yb-yt);
       c.save();c.beginPath();c.rect(x,y,dw,dh);c.clip();
       const fit=Math.max(dw/outside.width,dh/outside.height);
@@ -905,11 +916,13 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       c.drawImage(wall,wall.width*xl,wall.height*yt,wall.width*(xr-xl),wall.height*(yb-yt),-dw*leaf,0,dw*leaf,dh);
       c.fillStyle='rgba(32,19,17,'+(opened*.15)+')';c.fillRect(-dw*leaf,0,dw*leaf,dh);c.restore();
     }
-    const alpha=1-swingEase(clamp((opened-.15)/.73,0,1));
+    const alpha=1-swingEase(clamp((opened-.11)/.51,0,1));
     if(alpha<=.005)return;
-    const back=shoeFrame(4),img=walking&&!quiet.matches?poseOf(back,(beat/(Math.PI*2))*.72,makeCanvas):back.base;
-    const crop=Math.round(back.foot*.53),actorH=Math.min(h*.61,w*1.03)*mix(1,.86,p);
-    const sz=actorH/crop,actorX=w*mix(.53,.42,p)+rock*Math.min(w,h)*.014;
+    const img=walking&&!quiet.matches?poseOf(back,(beat/(Math.PI*2))*.72,makeCanvas):back.base;
+    const actorH=mix(Math.min(h*.61,w*1.03),nearTorso,p);
+    const sz=actorH/crop;
+    const handleX=ox+aw*latch,shoulderOffset=(xr-xl)*aw*.18;
+    const actorX=mix(w*.53,handleX+shoulderOffset,p)+rock*Math.min(w,h)*.014;
     // Draw the shoulder-and-waist crop through the bottom of the screen,
     // never as a floating cutout. Nothing from the leg animation is used.
     c.save();c.globalAlpha=alpha;c.translate(actorX,h+9+rock*2);c.rotate(rock*.016);
