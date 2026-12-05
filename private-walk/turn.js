@@ -699,8 +699,7 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   let eyes=false, avatarView=null, eyeView={zoom:1,x:0,y:0}, eyePaintKey='';
   const avatarCamera=viewSwitch?.querySelector('[data-camera="avatar"]'),eyesCamera=viewSwitch?.querySelector('[data-camera="eyes"]');
   const originalLabel=canvas.getAttribute('aria-label');
-  const eyeMatte=photo?makeCanvas(1,1):null;
-  let eyeMatteKey='';
+
   let shoeColor='',variants=new Map(),dyedSneakers=null,dye=null;
   const shoeFrame=i=>{
     if(!shoeColor&&!dye)return frames[i];
@@ -922,31 +921,28 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
       c.drawImage(image,0,cut,image.width,image.height-cut,left,top+cut*scale,image.width*scale,(image.height-cut)*scale);
     }else c.drawImage(image,left,top,image.width*scale,image.height*scale);
   }
-  function photoFit(){return Math.min(w/(photo.width*(w<h?.89:1)),h/photo.height);}
+  function eyeFrame(){
+    // Use art composed for this screen, rather than framing a photo with
+    // a second blurry copy. Keep both the TV and doorway in the mobile crop.
+    const art=w<h*.96?(photo.portrait??photo.wide):(photo.wide??photo.portrait);
+    const portrait=w<h*.96&&art===photo.portrait;
+    const aspect=(w/h)/(art.width/art.height);
+    const xScale=portrait?clamp(aspect/.82,.72,1):1;
+    const fit=Math.max(w/(art.width*xScale),h/art.height);
+    return {art,width:art.width*fit*xScale,height:art.height*fit};
+  }
   function capCamera(camera){
     if(!eyes)return capView(camera,w,h,base);
-    const zoom=clamp(camera.zoom,1,3),fit=photoFit()*zoom;
-    const x=Math.max(0,(photo.width*fit-w)/2),y=Math.max(0,(photo.height*fit-h)/2);
+    const zoom=clamp(camera.zoom,1,3),frame=eyeFrame();
+    const x=Math.max(0,(frame.width*zoom-w)/2),y=Math.max(0,(frame.height*zoom-h)/2);
     return {zoom,x:clamp(camera.x,-x,x),y:clamp(camera.y,-y,y)};
   }
   function paintEyes(){
     const key=[w,h,view.zoom,view.x,view.y].join('/');
     if(key===eyePaintKey)return;
     eyePaintKey=key;
-    const matteKey=w+'/'+h;
-    if(matteKey!==eyeMatteKey){
-      eyeMatteKey=matteKey;
-      const ratio=Math.min(1,340/Math.max(w,h));
-      eyeMatte.width=Math.max(1,Math.round(w*ratio));eyeMatte.height=Math.max(1,Math.round(h*ratio));
-      const g=eyeMatte.getContext('2d'),a=eyeMatte.width,b=eyeMatte.height;
-      const s=Math.max(a/photo.width,b/photo.height)*1.22;
-      g.fillStyle='#251915';g.fillRect(0,0,a,b);
-      g.filter='blur(14px)';g.drawImage(photo,(a-photo.width*s)/2,(b-photo.height*s)/2,photo.width*s,photo.height*s);
-      g.filter='none';g.fillStyle='#180f0d9c';g.fillRect(0,0,a,b);
-    }
-    c.drawImage(eyeMatte,0,0,w,h);
-    const s=photoFit()*view.zoom,dw=photo.width*s,dh=photo.height*s;
-    c.drawImage(photo,(w-dw)/2+view.x,(h-dh)/2+view.y,dw,dh);
+    const {art,width,height}=eyeFrame(),dw=width*view.zoom,dh=height*view.zoom;
+    c.drawImage(art,(w-dw)/2+view.x,(h-dh)/2+view.y,dw,dh);
   }
   function setCamera(next){
     if(eyes===next||(next&&(!seated||!photo)))return;
@@ -958,6 +954,8 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
     avatarCamera?.setAttribute('aria-pressed',String(!eyes));
     eyesCamera?.setAttribute('aria-pressed',String(eyes));
     show(capCamera(eyes?eyeView:avatarView));
+    if(!quiet.matches)canvas.animate?.([{filter:'brightness(.82)'},{filter:'brightness(1)'}],
+      {duration:215,easing:'ease-out'});
   }
   avatarCamera?.addEventListener('click',()=>setCamera(false));
   eyesCamera?.addEventListener('click',()=>setCamera(true));
@@ -1069,18 +1067,18 @@ async function openSprite(value,line,stopAudio){
     const packed=new Uint8Array(await res.arrayBuffer());
     return crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
   }
-  async function imageAt(path,type='image/webp'){
+  async function imageAt(path){
     const data=await unpack(path);
-    const url=URL.createObjectURL(new Blob([data],{type}));
+    const url=URL.createObjectURL(new Blob([data],{type:'image/webp'}));
     try {const img=new Image();img.src=url;await img.decode();return img;}
     finally {URL.revokeObjectURL(url);}
   }
-  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData,photo]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null,imageAt('./seat-view.enc','image/jpeg').catch(()=>null)]);
+  const [sprite,headAngles,backdrop,seat,descent,planted,settledAtlas,shoulder,lineData,stopData,portrait,wide]=await Promise.all([imageAt('./turn-subtle.enc'),imageAt('./head-angles.enc').catch(()=>null),imageAt('./couch-wall.enc').catch(()=>null),imageAt('./couch-legged.enc').catch(()=>null),imageAt('./couch-descent.enc').catch(()=>null),imageAt('./couch-plant.enc').catch(()=>null),imageAt('./couch-clean.enc').catch(()=>null),imageAt('./couch-shoulder.enc').catch(()=>null),line?unpack('./couch-line.enc').catch(()=>null):null,stopAudio?unpack('./couch-stop.enc').catch(()=>null):null,imageAt('./room-pov-portrait.enc').catch(()=>null),imageAt('./room-pov-wide.enc').catch(()=>null)]);
   if(line&&lineData){
     line.src=URL.createObjectURL(new Blob([lineData],{type:'audio/mpeg'}));
   }
   if(stopAudio&&stopData)stopAudio.src=URL.createObjectURL(new Blob([stopData],{type:'audio/mpeg'}));
-  return {frames:artFrames(sprite,makeCanvas),backdrop,photo,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
+  return {frames:artFrames(sprite,makeCanvas),backdrop,photo:portrait||wide?{portrait,wide}:null,line:lineData?line:null,stopAudio:stopData?stopAudio:null,shoulder:shoulder?.width===290&&shoulder?.height===176?shoulder:null,settledAtlas:settledAtlas?.width===940&&settledAtlas?.height===1008?settledAtlas:null,planted:planted?.width===940&&planted?.height===1500?planted:null,descent:descent?.width===1128&&descent?.height===2088?descent:null,seat:seat?.width===seatWidth&&seat?.height===sitHeight+1?seat:null,headAngles:headAngles?.width===570&&headAngles?.height===228?headAngles:null};
 }
 async function start(){
   const canvas=document.querySelector('canvas'),form=document.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('[role=status]');
