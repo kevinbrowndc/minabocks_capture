@@ -721,7 +721,11 @@ function scene(canvas,frames,makeCanvas,toolbar,headAngles=null,backdrop=null,wa
   let speaking=false,stopping=false,stopReturnAt=-Infinity,stopRun=0;
   const mouths=new Map();
   const updateSpeech=()=>{
-    if(viewSwitch)viewSwitch.hidden=!photo||!seated;
+    if(viewSwitch)viewSwitch.hidden=!photo;
+    if(eyesCamera){
+      eyesCamera.disabled=!seated;
+      eyesCamera.title=seated?'His view':'His view is available once he sits';
+    }
     if(walkButton)walkButton.hidden=!backdrop||seated||standAt!==Infinity;
     if(standButton){
       standButton.hidden=!seated&&standAt===Infinity;
