@@ -30,7 +30,7 @@ function layout(){
   back.drawImage(img,0,8,take,694,0,0,x+.5,artH);back.restore();
   back.save();back.translate(x+size,y);back.scale(-1,1);
   const right=w-x-size;
-  back.drawImage(img,720-take,8,take,694,-right-.5,0,right+.5,artH);back.restore();
+  const rightTake=Math.min(52,take);back.drawImage(img,720-rightTake,8,rightTake,694,-right-.5,0,right+.5,artH);back.restore();
  }
 }
 const clamp=n=>Math.min(1,Math.max(n,0));const ease=p=>1-Math.pow(1-p,3);
