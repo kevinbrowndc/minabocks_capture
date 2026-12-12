@@ -1,0 +1,23 @@
+/* Publisher link. Keep separate from single-app download links. */
+a.play-publisher-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .5rem .72rem;
+  border: 1px solid #e1d9ec;
+  border-radius: .65rem;
+  background: #fff;
+  color: #241434;
+  font: 600 .875rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+  text-align: left;
+  vertical-align: middle;
+}
+a.play-publisher-link:hover { background: #f4ecff; color: #241434; text-decoration: underline; }
+a.play-publisher-link:focus-visible { outline: 3px solid #a765ee; outline-offset: 3px; }
+.play-publisher-link img { display: block; width: 17px; height: 19px; flex: 0 0 17px; }
+.play-publisher-row { margin: .8rem 0 0; }
