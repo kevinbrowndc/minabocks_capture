@@ -3,22 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mobile app development in Western Kentucky | Minabocks</title>
-<meta name="description" content="Plan and build iPhone and Android apps with Minabocks in Owensboro. See Acoustic Beacon, our publicly launched Android app on Google Play.">
+<title>Mobile App Development in Owensboro &amp; Western KY | Minabocks</title>
+<meta name="description" content="Custom Android &amp; iOS mobile app development in Owensboro and Western Kentucky. Built by the engineer behind Acoustic Beacon. Fast, scalable apps—book a call.">
 <link rel="canonical" href="https://minabocks.com/mobile-app-development-western-kentucky/">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="stylesheet" href="/assets/service-pages.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Minabocks">
-<meta property="og:title" content="Mobile app development in Western Kentucky | Minabocks">
-<meta property="og:description" content="Plan and build iPhone and Android apps with Minabocks in Owensboro. See Acoustic Beacon, our publicly launched Android app on Google Play.">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Mobile App Development in Owensboro &amp; Western KY | Minabocks">
+<meta property="og:description" content="Custom Android &amp; iOS mobile app development in Owensboro and Western Kentucky. Built by the engineer behind Acoustic Beacon. Fast, scalable apps—book a call.">
 <meta property="og:url" content="https://minabocks.com/mobile-app-development-western-kentucky/">
-<meta property="og:image" content="https://minabocks.com/assets/minabocks-logo-share.jpg">
-<meta property="og:image:alt" content="Minabocks logo on a light lavender background">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://minabocks.com/assets/minabocks-home-card-landscape.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Minabocks web development and software studio">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mobile App Development in Owensboro &amp; Western KY | Minabocks">
+<meta name="twitter:description" content="Custom Android &amp; iOS mobile app development in Owensboro and Western Kentucky. Built by the engineer behind Acoustic Beacon. Fast, scalable apps—book a call.">
+<meta name="twitter:image" content="https://minabocks.com/assets/minabocks-home-card-landscape.jpg">
+<meta name="twitter:image:alt" content="Minabocks web development and software studio">
+<link rel="stylesheet" href="/assets/service-pages.css">
+<link rel="stylesheet" href="/assets/google-play-link.css">
+<link rel="stylesheet" href="/assets/site-shell.css">
+<style>
+  .app-actions {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem .9rem;margin-top:1.25rem}
+  .app-actions .btn {margin:0}
+  .app-actions .app-secondary {background:transparent;border:1px solid var(--accent);color:var(--text)}
+  .app-actions .app-secondary:hover {background:var(--surface)}
+  .app-checks {padding-left:1.3rem;color:var(--muted)}
+  .app-checks li + li {margin-top:.65rem}
+  .app-process {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;list-style:none;padding:0;counter-reset:app-step}
+  .app-process li {counter-increment:app-step}
+  .app-process h3::before {content:counter(app-step, decimal-leading-zero) " / ";color:var(--accent)}
+  .app-proof-links {display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;padding-left:0;list-style:none}
+  .app-proof-links li {margin:0}
+  .app-page .skip {z-index:100}
+  @media(max-width:650px){.app-process{grid-template-columns:1fr}}
+</style>
 <script defer src="/analytics.js?v=2"></script>
-<link rel="stylesheet" href="/assets/google-play-link.css"><link rel="stylesheet" href="/assets/site-shell.css"><script src="/assets/site-shell.js" defer></script></head>
-<body>
+<script defer src="/assets/site-shell.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Service",
+      "@id": "https://minabocks.com/mobile-app-development-western-kentucky/#service",
+      "name": "Mobile App Development",
+      "serviceType": "Custom iOS and Android mobile app development",
+      "url": "https://minabocks.com/mobile-app-development-western-kentucky/",
+      "provider": {
+        "@id": "https://minabocks.com/#organization"
+      },
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Owensboro",
+          "containedInPlace": {
+            "@type": "AdministrativeArea",
+            "name": "Daviess County",
+            "containedInPlace": {
+              "@type": "State",
+              "name": "Kentucky"
+            }
+          }
+        },
+        {
+          "@type": "AdministrativeArea",
+          "name": "Daviess County",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Kentucky"
+          }
+        },
+        {
+          "@type": "City",
+          "name": "Henderson",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Kentucky"
+          }
+        },
+        {
+          "@type": "City",
+          "name": "Bowling Green",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Kentucky"
+          }
+        },
+        {
+          "@type": "City",
+          "name": "Evansville",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Indiana"
+          }
+        },
+        {
+          "@type": "Place",
+          "name": "Western Kentucky",
+          "containedInPlace": {
+            "@type": "State",
+            "name": "Kentucky"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://minabocks.com/#organization",
+      "name": "Minabocks",
+      "url": "https://minabocks.com/",
+      "telephone": "+12023170875",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Owensboro",
+        "addressRegion": "KY",
+        "addressCountry": "US"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://minabocks.com/mobile-app-development-western-kentucky/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://minabocks.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mobile App Development",
+          "item": "https://minabocks.com/mobile-app-development-western-kentucky/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://minabocks.com/mobile-app-development-western-kentucky/#faq",
+      "url": "https://minabocks.com/mobile-app-development-western-kentucky/",
+      "breadcrumb": {
+        "@id": "https://minabocks.com/mobile-app-development-western-kentucky/#breadcrumb"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does custom mobile app development cost in Kentucky?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We quote a defined first release after reviewing who will use it, what it must do, and which systems it needs to connect to. A single workflow generally costs less than an app with payments, offline syncing, or a custom backend. Your proposal separates the build from store fees, hosting, and ongoing support."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do you handle Apple App Store and Google Play publishing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. We can prepare signed builds, store listings, screenshots, privacy disclosures, and review notes, then help submit through your developer accounts. You retain control of the accounts. Apple and Google decide approval and review timing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can you build apps that work offline in rural areas?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. An app can save inspection notes, forms, and photos on the device when service drops, then sync when a connection returns. We agree on what must work offline and how to handle failed uploads or conflicting edits before building."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How long does it take to launch an MVP?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A tightly scoped MVP can often be built and tested in several weeks once the core workflow and content are ready. Multiple user roles, hardware, payments, or integrations can add time. We estimate the build, real-device testing, and store review separately."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="app-page">
 <a class="skip" href="#main">Skip to content</a>
 <!-- mb:header:start -->
 <header class="mb-site-header" data-mb-header>
@@ -54,15 +223,90 @@
 </header>
 <!-- mb:header:end -->
 <main id="main">
-<section class="hero"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/#services">Services</a><span aria-hidden="true">/</span><span aria-current="page">Mobile app development</span></nav><p class="eyebrow">iPhone and Android apps · Western Kentucky</p><h1>Mobile app development in Western Kentucky</h1><p class="intro">A mobile app makes sense when people need to do something regularly or when the job depends on the phone itself. We help Western Kentucky businesses decide what belongs in an app, then design and build around that first useful task.</p><a class="btn" href="/?intent=quote&amp;service=iOS%20or%20Android%20Mobile%20App#contact">Request a Quote</a><div class="play-publisher-row"><a class="play-publisher-link" href="https://play.google.com/store/apps/dev?id=7832661300227108130&amp;pli=1"><img src="/assets/google-play-icon.svg" alt="" width="17" height="19"><span>Our apps on Google Play</span></a></div></div></section>
-<section class="wrap section"><h2>What we can build for you</h2><p>Consider an app for repeat purchases, customer loyalty, appointment reminders, or field work that needs the camera, location, or offline access.</p><div class="grid"><article class="card"><h3>Choose the right first platform</h3><p>Start with iPhone, Android, or a mobile website based on who will use it and what it has to do. You don’t need to launch everywhere on day one.</p></article>
-<article class="card"><h3>Test the real-world flow</h3><p>Try the core task on actual phones. Check permission prompts, weak connections, and what people see when something doesn’t work.</p></article>
-<article class="card"><h3>Prepare for store submission</h3><p>Plan early for developer accounts, screenshots, privacy disclosures, and reviewer instructions. App store approval and timing are controlled by the stores.</p></article></div></section>
-<section class="wrap"><div class="feature"><h2>Acoustic Beacon is live on Android</h2><p>We built Acoustic Beacon to discover nearby offers using sound instead of Bluetooth pairing. The Android app launched December 10, 2026. The iPhone version is in development.</p><ul><li><a href="https://acousticbeacon.com/">Visit the Acoustic Beacon website</a></li><li><a href="https://play.google.com/store/apps/details?id=com.acousticbeacon.consumer">Get Acoustic Beacon on Google Play</a></li></ul></div></section>
-<section class="wrap section"><h2>Common questions</h2><dl class="faq"><dt>Would a mobile-friendly website be enough?</dt><dd>For occasional tasks like viewing a menu or requesting one quote, usually yes. A dedicated app earns its place when customers return regularly or need a phone feature a website can’t reliably provide.</dd>
-<dt>Can we start with only Android or only iPhone?</dt><dd>Yes. Pick the platform that fits the people who will use it first, validate the flow there, and decide whether to expand based on what you learn.</dd></dl></section>
-<section class="wrap"><div class="feature"><h2>Tell us what you have in mind</h2><p>Tell us who will use the app, what they should be able to do, and whether you already have a preferred platform.</p><a class="btn" href="/?intent=quote&amp;service=iOS%20or%20Android%20Mobile%20App#contact">Request a Quote</a></div></section>
-<section class="wrap section"><h2>Explore other services</h2><ul class="related"><li><a href="/web-design-owensboro-ky/">Owensboro web design</a></li><li><a href="/custom-software-web-apps-kentucky/">Custom software and web apps</a></li><li><a href="/ai-automation-business-kentucky/">AI automation for businesses</a></li></ul></section>
+  <section class="hero" aria-labelledby="app-title">
+    <div class="wrap">
+      <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Mobile App Development</span></nav>
+      <p class="eyebrow">iOS &amp; Android · Built in Owensboro, Kentucky</p>
+      <h1 id="app-title">Mobile App Development in Owensboro &amp; Western Kentucky</h1>
+      <p class="intro">Custom iOS and Android apps for Western Kentucky businesses, startups, and field teams. Work directly with an Owensboro software engineer to turn one useful workflow into an app people can use.</p>
+      <div class="app-actions">
+        <a class="btn" href="/?intent=quote&amp;service=iOS%20or%20Android%20Mobile%20App#contact">Start Your App Project</a>
+        <a class="btn app-secondary" href="/sample-proposal/">View Sample Proposal</a>
+      </div>
+      <div class="play-publisher-row">
+        <a class="play-publisher-link" href="https://play.google.com/store/apps/dev?id=7832661300227108130&amp;pli=1"><img src="/assets/google-play-icon.svg" alt="" width="17" height="19"><span>Our apps on Google Play</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="app-proof">
+    <div class="feature">
+      <p class="eyebrow">Live Android case study</p>
+      <h2 id="app-proof">Proven Local Execution: Acoustic Beacon</h2>
+      <p>Built in Owensboro, Acoustic Beacon uses ultrasonic audio signals to help users discover nearby offers without Bluetooth pairing. The Android app launched on Google Play on <time datetime="2026-12-10">December 10, 2026</time>. The iPhone version is in development.</p>
+      <ul class="app-checks">
+        <li><strong>Responsive detection:</strong> The app listens for a beacon signal, decodes its identifier, and looks up the associated offer. It doesn’t need to pair the phone with the beacon.</li>
+        <li><strong>Battery-conscious listening:</strong> A key design constraint was avoiding unnecessary microphone and audio-processing work while still recognizing nearby beacons.</li>
+        <li><strong>Android compatibility:</strong> Microphones, audio processing, and permission behavior can vary by device. The release needed a detection flow that could accommodate those differences, with Google Play listing the supported devices.</li>
+        <li><strong>Production deployment:</strong> The release went through closed testing, Play Console review, and production rollout. It is a shipped app you can install, not a concept mockup.</li>
+      </ul>
+      <ul class="app-proof-links">
+        <li><a href="https://acousticbeacon.com/">Visit the Acoustic Beacon website</a></li>
+        <li><a href="https://play.google.com/store/apps/details?id=com.acousticbeacon.consumer">Get Acoustic Beacon on Google Play</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="app-services">
+    <h2 id="app-services">Custom Mobile Apps for Western Kentucky Businesses</h2>
+    <div class="grid">
+      <article class="card"><h3>Cross-Platform iOS &amp; Android Apps</h3><p>When the workflow fits, build both apps from one shared codebase rather than paying two teams to build the same screens and business rules. We still test and tune each platform on real phones.</p></article>
+      <article class="card"><h3>Offline-First Field &amp; Industrial Apps</h3><p>For construction, energy, maintenance, and logistics crews, save inspections, photos, and checklists on the device and sync once service returns. Crews can see which records are saved, pending, or delivered.</p></article>
+      <article class="card"><h3>Customer Booking, Loyalty &amp; Companion Apps</h3><p>Give returning customers a faster way to book, check order status, or use rewards. If you sell connected hardware, build the companion app around setup, status, and the controls customers need most.</p></article>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="app-process">
+    <h2 id="app-process">4-Step Engineering &amp; Launch Process</h2>
+    <ol class="app-process">
+      <li class="card"><h3>Architecture &amp; Technical Scope</h3><p>Choose the first platform, the essential user task, the data to collect, and the systems to connect. Define what the first release must do before committing to a build.</p></li>
+      <li class="card"><h3>UI/UX Prototyping &amp; Core Build</h3><p>Try the key screens on a phone, refine the flow, then build the first usable version and review it with the people who will use it.</p></li>
+      <li class="card"><h3>Real-Device QA &amp; Performance Testing</h3><p>Test key tasks on supported phones, including slow connections, interrupted sessions, and denied permissions. Validate the app’s performance and how it recovers from errors.</p></li>
+      <li class="card"><h3>Apple App Store &amp; Google Play Store Submission</h3><p>Prepare signed builds, screenshots, privacy information, and reviewer notes. Submit through your developer accounts, respond to review feedback, and verify the listing after approval.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap section" id="faq" aria-labelledby="app-faq">
+    <h2 id="app-faq">Mobile App Development FAQ</h2>
+    <dl class="faq">
+      <dt>How much does custom mobile app development cost in Kentucky?</dt>
+      <dd>We quote a defined first release after reviewing who will use it, what it must do, and which systems it needs to connect to. A single workflow generally costs less than an app with payments, offline syncing, or a custom backend. Your proposal separates the build from store fees, hosting, and ongoing support.</dd>
+      <dt>Do you handle Apple App Store and Google Play publishing?</dt>
+      <dd>Yes. We can prepare signed builds, store listings, screenshots, privacy disclosures, and review notes, then help submit through your developer accounts. You retain control of the accounts. Apple and Google decide approval and review timing.</dd>
+      <dt>Can you build apps that work offline in rural areas?</dt>
+      <dd>Yes. An app can save inspection notes, forms, and photos on the device when service drops, then sync when a connection returns. We agree on what must work offline and how to handle failed uploads or conflicting edits before building.</dd>
+      <dt>How long does it take to launch an MVP?</dt>
+      <dd>A tightly scoped MVP can often be built and tested in several weeks once the core workflow and content are ready. Multiple user roles, hardware, payments, or integrations can add time. We estimate the build, real-device testing, and store review separately.</dd>
+    </dl>
+  </section>
+
+  <section class="wrap section" aria-label="Related services">
+    <h2>Need a customer portal or website instead?</h2>
+    <p>If customers only need to request a quote or check a status now and then, a mobile-friendly website or web app may be easier to launch and maintain.</p>
+    <ul class="related">
+      <li><a href="/web-design-owensboro-ky/">Owensboro web design</a></li>
+      <li><a href="/custom-software-web-apps-kentucky/">Custom software and web apps</a></li>
+      <li><a href="/ai-automation-business-kentucky/">AI automation for businesses</a></li>
+    </ul>
+  </section>
+
+  <section class="wrap section" aria-labelledby="app-next">
+    <div class="feature">
+      <h2 id="app-next">Talk Through Your App Idea With an Owensboro Engineer</h2>
+      <p>Tell us who will use the app and the one task it needs to make easier. We’ll help you decide what to build first, what can wait, and what it will take to get the first version into people’s hands.</p>
+      <a class="btn" href="/?intent=quote&amp;service=iOS%20or%20Android%20Mobile%20App#contact">Start Your App Project</a>
+    </div>
+  </section>
 </main>
 <!-- mb:footer:start -->
 <footer class="mb-site-footer">
