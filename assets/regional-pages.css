@@ -1,0 +1,23 @@
+.regional-hero .wrap,.regional-page .wrap {width:min(1120px,calc(100% - 2.5rem))}
+.regional-hero {background:radial-gradient(ellipse at 18% 25%,#452470,transparent 73%),#10091e}
+.regional-hero h1 {font-size:clamp(2.6rem,6.7vw,5rem);max-width:21ch}
+.regional-hero .intro {margin-bottom:.35rem}
+.regional-crumb ol {display:flex;flex-wrap:wrap;gap:.35rem .65rem;padding:0;margin:0;list-style:none}
+.regional-crumb li+li::before {content:" / ";padding-right:.45rem;color:#9f86be}
+.regional-page .regional-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.regional-page .regional-grid.four {grid-template-columns:repeat(4,minmax(0,1fr))}
+.regional-page .regional-grid .card {padding:clamp(1rem,2.5vw,1.55rem)}
+.regional-page .regional-grid h3 {margin-top:0}
+.regional-page .card p {margin-bottom:1rem}
+.regional-page .card p:last-child {margin-bottom:0}
+.regional-page .route-note {margin:1.25rem 0 0;color:#e4d2f9}
+.regional-page .regional-faq {max-width:800px}
+.regional-page .regional-faq details {border-bottom:1px solid var(--line)}
+.regional-page .regional-faq summary {cursor:pointer;padding:1rem .15rem;color:#f5f0ff;font-weight:760}
+.regional-page .regional-faq p {margin:0 0 1rem 1.25rem}
+.regional-page .proof {margin:16px 0 0}
+.regional-page .regional-cta {margin-bottom:2rem}
+.regional-page .skip {z-index:100}
+@media(max-width:920px){.regional-page .regional-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:670px){.regional-page .regional-grid{grid-template-columns:1fr}}
+@media(max-width:525px){.regional-page .regional-grid.four{grid-template-columns:1fr}.regional-hero{padding-top:30px}}

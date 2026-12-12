@@ -1,7 +1,68 @@
 <!doctype html><html lang="en"><head><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interactive Business Intelligence Demo | Minabocks</title><meta name="description" content="Explore an interactive business intelligence dashboard with website analytics, predictive forecasting, advertising and search performance."><link rel="canonical" href="https://minabocks.com/sample-dashboard/"><style>
 *{box-sizing:border-box}body{margin:0;background:#f6f4fa;color:#292339;font:15px system-ui,sans-serif}aside{position:fixed;width:235px;inset:0 auto 0 0;background:#21172f;color:white;padding:28px 18px;display:flex;flex-direction:column}a{color:inherit}.brand{font-size:27px;font-weight:800;text-decoration:none}.brand span{color:#b48cff}nav{display:grid;gap:6px;margin-top:35px}button,select{font:inherit;cursor:pointer}nav button{background:transparent;color:#ddd3ec;border:0;text-align:left;padding:13px;border-radius:8px}nav button[aria-current=true]{background:#65429a;color:white}aside footer{margin-top:auto;font-size:12px;color:#c6b7db}main{margin-left:235px;padding:32px;max-width:1600px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:30px}h2{font-size:17px;margin:0 0 10px}p{color:#6e647d;line-height:1.6}.tag{background:#e9dff9;color:#5e368e;padding:8px 12px;border-radius:20px;font-size:12px}select{padding:9px;border:1px solid #ddd4e9;border-radius:8px;background:white}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.card{background:white;border:1px solid #e5deed;border-radius:13px;padding:20px;min-width:0}.metric{border-top:3px solid #8053bb}.metric strong{display:block;font-size:30px;margin:12px 0}.metric small{color:#6e647d}.panels{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}.chart{width:100%;height:auto;display:block}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:12px 4px;border-bottom:1px solid #eee8f4}td:last-child,th:last-child{text-align:right}.note{font-size:12px}.cta{display:inline-block;background:#7043a9;color:white;padding:12px 18px;border-radius:8px;text-decoration:none}.insight{margin-top:16px}.menu{display:none}@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}}@media(max-width:650px){aside{position:static;width:auto;padding:16px}aside footer{display:none}nav{display:flex;overflow:auto;margin-top:12px}nav button{white-space:nowrap}main{margin:0;padding:16px}.card{padding:14px}.metric strong{font-size:25px}h1{font-size:25px}}
 .outcomes{margin:24px 0 12px}.outcomes h2,.drivers>h2,.inbox h2{font-size:21px}.outcomes .cards{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 20px}.drivers .cards{margin:12px 0 20px}.metric button,.pager button{font:inherit;font-weight:650;background:#f3ecfb;color:#492674;border:1px solid #ddc8f2;border-radius:7px;padding:8px 11px;min-height:40px}.outcomes .metric button{margin-top:12px}.outcomes h3{font-size:17px;margin:0}.inbox{margin-top:24px}.inbox-head,.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.inbox-head h2,.inbox-head p{margin:0 0 6px}.inbox-list{list-style:none;padding:0;margin:12px 0}.inbox-list li{border-top:1px solid #eee8f4}.inbox-list summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere}.inbox-list summary span{font-size:13px;color:#6e647d}.inbox-list details p{margin:0 0 12px}.pager button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #7043a9;outline-offset:3px}aside :focus-visible{outline-color:#d9c1ff}.tag{display:inline-block}.tag+select{margin-top:6px}.drivers .metric strong{font-size:clamp(19px,2vw,29px);overflow-wrap:anywhere}@media(max-width:380px){.outcomes .cards{grid-template-columns:1fr}}
-</style><script defer src="/analytics.js?v=2"></script></head><body><aside><a class="brand" href="/">minabocks<span>.</span></a><small>BUSINESS INTELLIGENCE / DEMO</small><nav aria-label="Dashboard modules"><button data-v="overview" aria-current="true">Overview</button><button data-v="inbox">Submissions inbox</button><button data-v="analytics">Website analytics</button><button data-v="forecast">ML forecasts</button><button data-v="ads">Google Ads</button><button data-v="seo">Search performance</button><button data-v="insights">Business insights</button></nav><footer>Site by <a href="/">Minabocks</a></footer></aside><main><header><div><h1 id="heading">Executive overview</h1><p>Summit Outdoor Supply · Fictional business</p></div><div><span class="tag">Interactive demo · Synthetic data</span> <select id="range" aria-label="Reporting period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div></header><div id="body"></div><p class="note">All submissions, figures, forecasts and insights are fictional. This demo inbox does not collect, send, or save submissions. No client systems are connected.</p><a class="cta" href="/#contact">Build a dashboard for your business</a></main><script>
+</style><script defer src="/analytics.js?v=2"></script><link rel="stylesheet" href="/assets/site-shell.css"><script src="/assets/site-shell.js" defer></script></head><body class="mb-dashboard"><!-- mb:header:start -->
+<header class="mb-site-header" data-mb-header>
+  <div class="mb-header-inner">
+    <a class="mb-brand" href="/" aria-label="Minabocks home">minabocks<span>.</span></a>
+    <button class="mb-menu-toggle" type="button" aria-expanded="false" aria-controls="mb-site-nav" aria-label="Open navigation" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <nav id="mb-site-nav" class="mb-site-nav" aria-label="Main navigation">
+      <details class="mb-nav-group">
+        <summary>Services</summary>
+        <ul>
+          <li><a href="/web-design-owensboro-ky/">Web Design</a></li>
+          <li><a href="/custom-software-web-apps-kentucky/">Custom Web Apps</a></li>
+          <li><a href="/mobile-app-development-western-kentucky/">Mobile App Development</a></li>
+          <li><a href="/ai-automation-business-kentucky/">AI Automation</a></li>
+        </ul>
+      </details>
+      <details class="mb-nav-group">
+        <summary>Service Areas</summary>
+        <ul>
+          <li><a href="/">Owensboro, KY</a></li>
+          <li><a href="/locations/evansville-henderson/">Evansville, IN &amp; Henderson, KY</a></li>
+          <li><a href="/locations/bowling-green-ky/">Bowling Green, KY</a></li>
+          <li><a href="/locations/madisonville-elizabethtown-ky/">Madisonville &amp; Elizabethtown, KY</a></li>
+        </ul>
+      </details>
+      <a href="/sample-proposal/">Sample Proposal</a>
+      <a href="/about/">About</a>
+      <a class="mb-nav-cta" href="/?intent=call#contact" data-intent="call">Request a Free Call</a>
+    </nav>
+  </div>
+</header>
+<!-- mb:header:end --><div class="mb-dashboard-frame"><aside><a class="brand" href="/">minabocks<span>.</span></a><small>BUSINESS INTELLIGENCE / DEMO</small><nav aria-label="Dashboard modules"><button data-v="overview" aria-current="true">Overview</button><button data-v="inbox">Submissions inbox</button><button data-v="analytics">Website analytics</button><button data-v="forecast">ML forecasts</button><button data-v="ads">Google Ads</button><button data-v="seo">Search performance</button><button data-v="insights">Business insights</button></nav><footer>Site by <a href="/">Minabocks</a></footer></aside><main><header><div><h1 id="heading">Executive overview</h1><p>Summit Outdoor Supply · Fictional business</p></div><div><span class="tag">Interactive demo · Synthetic data</span> <select id="range" aria-label="Reporting period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div></header><div id="body"></div><p class="note">All submissions, figures, forecasts and insights are fictional. This demo inbox does not collect, send, or save submissions. No client systems are connected.</p><a class="cta" href="/#contact">Build a dashboard for your business</a></main></div><!-- mb:footer:start -->
+<footer class="mb-site-footer">
+  <div class="mb-footer-inner">
+    <div>
+      <a class="mb-brand" href="/" aria-label="Minabocks home">minabocks<span>.</span></a>
+      <p>Based in Owensboro, Kentucky<br>Serving Western Kentucky and the Tri-State</p>
+      <p><a href="tel:+12023170875">202-317-0875</a></p>
+    </div>
+    <nav class="mb-footer-links" aria-label="Core Services">
+      <p class="mb-footer-title">Core Services</p>
+      <ul>
+        <li><a href="/web-design-owensboro-ky/">Web Design</a></li>
+        <li><a href="/custom-software-web-apps-kentucky/">Custom Web Apps</a></li>
+        <li><a href="/mobile-app-development-western-kentucky/">Mobile App Development</a></li>
+        <li><a href="/ai-automation-business-kentucky/">AI Automation</a></li>
+      </ul>
+    </nav>
+    <nav class="mb-footer-links" aria-label="Western KY and Tri-State Locations">
+      <p class="mb-footer-title">Western KY &amp; Tri-State Locations</p>
+      <ul>
+        <li><a href="/">Owensboro, KY</a></li>
+        <li><a href="/locations/evansville-henderson/">Evansville, IN &amp; Henderson, KY</a></li>
+        <li><a href="/locations/bowling-green-ky/">Bowling Green, KY</a></li>
+        <li><a href="/locations/madisonville-elizabethtown-ky/">Madisonville &amp; Elizabethtown, KY</a></li>
+      </ul>
+      <a href="/locations/">Compare service areas</a>
+    </nav>
+  </div>
+</footer>
+<!-- mb:footer:end --><script>
 const end=new Date('2026-11-29T12:00:00Z'),day=86400000,fmt=n=>Math.round(n).toLocaleString('en-US'),date=(d,full=false)=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',...(full?{year:'numeric'}:{}),timeZone:'UTC'}),rows=Array.from({length:180},(_,i)=>({date:new Date(+end-(179-i)*day),sessions:Math.round(270+i*.85+65*Math.sin(i*2*Math.PI/7)+34*Math.cos(i*1.7))})),future=[435,490,495,525,475,390,430],actual=[420,510,480,540,460,400,450],pred=[435,490,495,525,475,390,430],sum=a=>a.reduce((s,n)=>s+n,0),accuracy=100-100*Math.abs(sum(actual)-sum(pred))/sum(actual);let view='overview',kind='all',page=1;const titles={overview:'Executive overview',inbox:'Submissions inbox',analytics:'Website analytics',forecast:'Machine learning forecasts',ads:'Google Ads performance',seo:'Search performance',insights:'Business insights'},metric=(label,value,note)=>'<article class="card metric"><h2>'+label+'</h2><strong>'+value+'</strong><small>'+note+'</small></article>',table=(heads,rs)=>'<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rs.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 const labels={application:'Job applications',enquiry:'Contact enquiries'};
 const scenarios={
