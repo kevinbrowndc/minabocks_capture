@@ -36,6 +36,8 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 }
 .admin-dialog{width:min(760px,calc(100% - 24px));max-height:calc(100% - max(26px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain;padding:14px;background:var(--base);border:1px solid var(--edge);color:#faf6ff}.admin-dialog .secondary{background:var(--surface);border-color:var(--line)}.classic .admin-dialog{background:#e7edf5;color:#17293a}.admin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.admin-head h2{font-size:1.2rem;line-height:1.1;margin:0}.admin-choices{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.admin-choices button,.admin-head button,.admin-button{min-height:44px}.admin-dialog .editor{margin:0}.admin-dialog .fields{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}.admin-dialog .catalog-form{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}.admin-dialog .catalog-remove{grid-template-columns:minmax(0,1fr) auto}
 @media(max-width:660px){.is-expanded .bar .controls{order:1;width:auto;flex-shrink:0}.is-expanded .bar .register-exit{order:2}.is-expanded .bar .controls button{font-size:.9rem;padding-inline:9px}.is-expanded .bar .shop{min-width:0;white-space:normal;line-height:1.15}.is-expanded .bar .shop .demo-logo{flex-shrink:0}.register-stage.is-expanded{scroll-padding-top:85px}}
+.cart-home>.cart{height:100%}.demo.cart-popup .layout{grid-template-columns:minmax(0,1fr)}.cart-popup #register-cart-jump{display:flex;margin:10px 0 0 auto;gap:.45rem}.is-expanded .cart-popup #register-cart-jump{position:fixed;z-index:3;right:max(14px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));margin:0;box-shadow:0 4px 25px #0009}.is-expanded .demo.cart-popup{padding-bottom:calc(72px + env(safe-area-inset-bottom))}.cart-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.cart-heading h3{margin:0}.cart-sheet{width:min(470px,calc(100% - 24px));max-height:min(86dvh,720px);padding:0;background:var(--base);border:1px solid var(--edge);color:#faf6ff;overflow:auto;overscroll-behavior:contain}.cart-sheet .cart{background:var(--base);border:0;border-radius:0;padding:0 15px 15px}.cart-sheet .cart-heading{position:sticky;top:0;z-index:1;padding:9px 0 8px;background:var(--base);border-bottom:1px solid var(--line);margin-bottom:5px}.cart-sheet .cart-heading .secondary{min-height:44px}.classic .cart-sheet,.classic .cart-sheet .cart,.classic .cart-sheet .cart-heading,.classic .cart-sheet .secondary{background:#f7f9fc;color:#17293a}html.rs-cart-open,html.rs-cart-open body{overflow:hidden;overscroll-behavior:none}
+@media(max-width:660px){.cart-sheet{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:85vh;max-height:85dvh;margin:0;border:0;border-top:1px solid var(--edge);border-radius:18px 18px 0 0}.cart-sheet .cart{padding:0 max(14px,env(safe-area-inset-right)) calc(15px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}}
 </style>
 </head>
 <body>
@@ -139,8 +141,8 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <span class="muted">Quick items · Tap to add</span>
 <div class="tiles" id="tiles"></div><p class="muted" id="catalog-empty" hidden>No products yet. Use Manage products to add one.</p>
 </div>
-<section class="cart" aria-labelledby="cart-title">
-<h3 id="cart-title" tabindex="-1">Current sale</h3>
+<div class="cart-home" id="cart-home"><section class="cart" id="sale-cart" aria-labelledby="cart-title">
+<div class="cart-heading"><h3 id="cart-title" tabindex="-1">Current sale</h3><button type="button" class="secondary" id="close-cart" aria-label="Close cart" hidden>Done</button></div>
 <p id="empty" class="muted">Tap any product to start a sale.</p>
 <ul id="cart-items"></ul>
 <dl class="sale-summary">
@@ -154,9 +156,10 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 </div>
 <button type="button" id="reset" class="secondary" disabled>Clear sale</button>
 <p class="receipt-result" id="receipt-result" role="status" hidden></p>
-</section>
+</section></div>
 </div>
-<button type="button" id="register-cart-jump" class="primary register-cart-jump"><span>View cart</span><span id="register-cart-total" class="money">$0.00</span></button>
+<button type="button" id="register-cart-jump" class="primary register-cart-jump" aria-haspopup="dialog" aria-controls="cart-sheet"><span>View cart</span><span id="register-cart-total" class="money">$0.00</span></button>
+<dialog class="tender-dialog cart-sheet" id="cart-sheet" aria-labelledby="cart-title"></dialog>
 </div>
 <dialog class="tender-dialog" id="tender" aria-labelledby="tender-title" aria-describedby="tender-note">
 <h3 id="tender-title">Demo checkout</h3>
@@ -259,9 +262,9 @@ confirm.onclick=()=>{
  if(!due||received===null||received<due)return;
  const result=get('receipt-result');
  result.textContent=isCash?'Demo cash sale complete. Total '+money(due)+'. Received '+money(received)+'. Change '+money(received-due)+'.':'Demo card sale complete. '+money(due)+' approved in simulation.';
- checkout.close();tenderType=null;sale.fill(0);render();result.hidden=false;(get('tiles').firstElementChild||get('catalog-toggle')).focus();
+ checkout.close();tenderType=null;sale.fill(0);render();result.hidden=false;focusAfterSale();
 };
-get('reset').onclick=()=>{sale.fill(0);get('receipt-result').hidden=true;render();(get('tiles').firstElementChild||get('catalog-toggle')).focus()};
+get('reset').onclick=()=>{sale.fill(0);get('receipt-result').hidden=true;render();focusAfterSale()};
 const admin=get('admin-panel'),adminOpen=get('admin-open'),catalogToggle=get('catalog-toggle'),catalogForm=get('catalog-form'),catalogStatus=get('catalog-status');
 adminOpen.onclick=()=>{if(!admin.open){admin.showModal();get('admin-done').focus()}};
 get('admin-done').onclick=()=>admin.close();
@@ -397,6 +400,18 @@ let raf=0;function loop(t){scenes.forEach(draw=>draw(t));raf=requestAnimationFra
 function sync(){cancelAnimationFrame(raf);if(running)raf=requestAnimationFrame(loop);motion.textContent=(running?'Pause':'Play')+' background motion'}
 motion.onclick=()=>{running=!running;sync()};reduced.addEventListener('change',e=>{running=!e.matches;sync()});sync();
 const stage=get('register-stage'),launch=get('launch-demo'),expand=get('expand-register'),exit=get('exit-register');
+const cartSheet=get('cart-sheet'),cartNode=get('sale-cart'),cartHome=get('cart-home'),cartButton=get('register-cart-jump'),cartClose=get('close-cart'),narrowCart=matchMedia('(max-width: 660px)');
+function popupMode(){return narrowCart.matches||stage.classList.contains('is-expanded')}
+function syncCart(){
+ const popup=popupMode();demo.classList.toggle('cart-popup',popup);cartHome.hidden=popup;cartClose.hidden=!popup;
+ if(popup){if(cartNode.parentElement!==cartSheet)cartSheet.append(cartNode)}
+ else{if(cartSheet.open)cartSheet.close();if(cartNode.parentElement!==cartHome)cartHome.append(cartNode)}
+}
+function focusAfterSale(){(cartSheet.open?get('cart-title'):(get('tiles').firstElementChild||get('catalog-toggle'))).focus({preventScroll:true})}
+cartButton.onclick=()=>{if(!popupMode()||cartSheet.open)return;cartSheet.showModal();document.documentElement.classList.add('rs-cart-open');cartSheet.scrollTop=0;cartClose.focus({preventScroll:true})};
+cartClose.onclick=()=>cartSheet.close();
+cartSheet.addEventListener('close',()=>{document.documentElement.classList.remove('rs-cart-open');if(popupMode()&&!checkout.open)cartButton.focus({preventScroll:true})});
+narrowCart.addEventListener('change',syncCart);
 const touchLayout=matchMedia('(max-width: 1024px), (max-width: 1400px) and (pointer: coarse)');
 const otherContent=[document.querySelector('[data-mb-header]'),document.querySelector('.intro'),document.querySelector('footer.end'),...Array.from(get('demo').children).filter(el=>el!==stage)].filter(Boolean);
 let returnFocus=null, priorInert=[];
@@ -405,11 +420,12 @@ function openRegister(trigger){
  returnFocus=trigger;priorInert=otherContent.map(el=>el.inert);otherContent.forEach(el=>{el.inert=true});
  stage.setAttribute('role','dialog');stage.setAttribute('aria-modal','true');stage.setAttribute('aria-labelledby','register-view-title');
  document.documentElement.classList.add('rs-demo-open');stage.classList.add('is-expanded');
- stage.scrollTop=0;exit.focus({preventScroll:true});
+ syncCart();stage.scrollTop=0;exit.focus({preventScroll:true});
 }
 function closeRegister(){
  if(!stage.classList.contains('is-expanded'))return;
- stage.classList.remove('is-expanded');document.documentElement.classList.remove('rs-demo-open');
+ if(cartSheet.open)cartSheet.close();
+ stage.classList.remove('is-expanded');document.documentElement.classList.remove('rs-demo-open');syncCart();
  for(const attr of ['role','aria-modal','aria-labelledby'])stage.removeAttribute(attr);
  otherContent.forEach((el,i)=>{el.inert=priorInert[i]});
  (returnFocus||expand).focus({preventScroll:true});returnFocus=null;
@@ -419,9 +435,8 @@ launch.addEventListener('click',event=>{
  event.preventDefault();openRegister(launch);
 });
 expand.onclick=()=>openRegister(expand);exit.onclick=closeRegister;
-get('register-cart-jump').onclick=()=>{const title=get('cart-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start'})};
 stage.addEventListener('keydown',event=>{
- if(!stage.classList.contains('is-expanded')||checkout.open||admin.open)return;
+ if(!stage.classList.contains('is-expanded')||checkout.open||admin.open||cartSheet.open)return;
  if(event.key==='Escape'){event.preventDefault();closeRegister();return}
  if(event.key!=='Tab')return;
  const focusable=[...stage.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href]')].filter(el=>el.getClientRects().length);
@@ -429,6 +444,7 @@ stage.addEventListener('keydown',event=>{
  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}
  if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}
 });
+syncCart();
 if(location.hash==='#demo'&&touchLayout.matches)openRegister(expand);
 })();
 </script>
