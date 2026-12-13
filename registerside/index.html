@@ -34,6 +34,8 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
  .is-expanded .bar .controls button{flex:1;white-space:nowrap;font-size:.82rem;padding-inline:6px}
  .is-expanded .register-cart-jump{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:calc(9px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:.5rem;box-shadow:0 4px 25px #0009;min-height:46px}
 }
+.admin-dialog{width:min(760px,calc(100% - 24px));max-height:calc(100% - max(26px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain;padding:14px;background:var(--base);border:1px solid var(--edge);color:#faf6ff}.admin-dialog .secondary{background:var(--surface);border-color:var(--line)}.classic .admin-dialog{background:#e7edf5;color:#17293a}.admin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.admin-head h2{font-size:1.2rem;line-height:1.1;margin:0}.admin-choices{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.admin-choices button,.admin-head button,.admin-button{min-height:44px}.admin-dialog .editor{margin:0}.admin-dialog .fields{grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}.admin-dialog .catalog-form{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}.admin-dialog .catalog-remove{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:660px){.is-expanded .bar .controls{order:1;width:auto;flex-shrink:0}.is-expanded .bar .register-exit{order:2}.is-expanded .bar .controls button{font-size:.9rem;padding-inline:9px}.is-expanded .bar .shop{min-width:0;white-space:normal;line-height:1.15}.is-expanded .bar .shop .demo-logo{flex-shrink:0}.register-stage.is-expanded{scroll-padding-top:85px}}
 </style>
 </head>
 <body>
@@ -92,10 +94,15 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <div class="shop" id="register-view-title"><span class="demo-logo" aria-hidden="true">M.</span><img class="demo-logo" id="logo" alt="Custom store logo" hidden> Maple Street Market</div>
 <button type="button" id="exit-register" class="secondary register-exit" aria-label="Exit full screen"><span aria-hidden="true">×</span> Exit</button>
 <div class="controls">
+<button type="button" id="admin-open" class="secondary admin-button" aria-haspopup="dialog" aria-controls="admin-panel">Admin</button>
+</div>
+</div>
+<dialog class="tender-dialog admin-dialog" id="admin-panel" aria-labelledby="admin-title">
+<div class="admin-head"><h2 id="admin-title">Register settings</h2><button type="button" id="admin-done" class="secondary" autofocus>Done</button></div>
+<div class="admin-choices">
 <button type="button" id="catalog-toggle" class="secondary" aria-expanded="false" aria-controls="catalog-editor">Manage products</button>
 <button type="button" id="edit" class="secondary" aria-expanded="false" aria-controls="appearance">Edit appearance</button>
 <button type="button" id="skin" class="secondary" aria-label="RegisterSide skin" aria-pressed="true">Skin on</button>
-</div>
 </div>
 <section class="editor" id="appearance" aria-labelledby="appearance-title" hidden>
 <h3 id="appearance-title">Make it yours</h3>
@@ -126,6 +133,7 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 </div>
 <p id="catalog-status" class="muted catalog-status" role="status"></p>
 </section>
+</dialog>
 <div class="layout">
 <div class="items" aria-label="Products">
 <span class="muted">Quick items · Tap to add</span>
@@ -254,10 +262,14 @@ confirm.onclick=()=>{
  checkout.close();tenderType=null;sale.fill(0);render();result.hidden=false;(get('tiles').firstElementChild||get('catalog-toggle')).focus();
 };
 get('reset').onclick=()=>{sale.fill(0);get('receipt-result').hidden=true;render();(get('tiles').firstElementChild||get('catalog-toggle')).focus()};
-const catalogToggle=get('catalog-toggle'),catalogForm=get('catalog-form'),catalogStatus=get('catalog-status');
+const admin=get('admin-panel'),adminOpen=get('admin-open'),catalogToggle=get('catalog-toggle'),catalogForm=get('catalog-form'),catalogStatus=get('catalog-status');
+adminOpen.onclick=()=>{if(!admin.open){admin.showModal();get('admin-done').focus()}};
+get('admin-done').onclick=()=>admin.close();
+admin.addEventListener('close',()=>adminOpen.focus({preventScroll:true}));
+function catalog(on){get('catalog-editor').hidden=!on;catalogToggle.setAttribute('aria-expanded',String(on))}
 catalogToggle.onclick=()=>{
  const open=get('catalog-editor').hidden;
- get('catalog-editor').hidden=!open;catalogToggle.setAttribute('aria-expanded',String(open));
+ if(open)editor(false);catalog(open);
  if(open)get('catalog-name').focus();
 };
 function imageURL(file){
@@ -296,7 +308,7 @@ get('catalog-delete').onclick=()=>{
  (select.disabled?get('catalog-name'):select).focus();
 };
 function editor(on){get('appearance').hidden=!on;get('edit').setAttribute('aria-expanded',String(on))}
-get('edit').onclick=()=>editor(get('appearance').hidden);
+get('edit').onclick=()=>{const open=get('appearance').hidden;if(open)catalog(false);editor(open)};
 get('skin').onclick=()=>{
  const off=demo.classList.toggle('classic');
  if(!off&&!running)requestAnimationFrame(()=>scenes[1](0));
@@ -409,7 +421,7 @@ launch.addEventListener('click',event=>{
 expand.onclick=()=>openRegister(expand);exit.onclick=closeRegister;
 get('register-cart-jump').onclick=()=>{const title=get('cart-title');title.focus({preventScroll:true});title.scrollIntoView({block:'start'})};
 stage.addEventListener('keydown',event=>{
- if(!stage.classList.contains('is-expanded')||checkout.open)return;
+ if(!stage.classList.contains('is-expanded')||checkout.open||admin.open)return;
  if(event.key==='Escape'){event.preventDefault();closeRegister();return}
  if(event.key!=='Tab')return;
  const focusable=[...stage.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href]')].filter(el=>el.getClientRects().length);
