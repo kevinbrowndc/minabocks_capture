@@ -10,6 +10,14 @@
     ['/', '/'], ['/about', '/about/'], ['/sample-dashboard', '/sample-dashboard/'],
     ['/sample-proposal', '/sample-proposal/'], ['/success.html', '/success.html'],
     ['/404.html', '/404.html'],
+    ['/web-design-owensboro-ky', '/web-design-owensboro-ky/'],
+    ['/custom-software-web-apps-kentucky', '/custom-software-web-apps-kentucky/'],
+    ['/mobile-app-development-western-kentucky', '/mobile-app-development-western-kentucky/'],
+    ['/ai-automation-business-kentucky', '/ai-automation-business-kentucky/'],
+    ['/locations', '/locations/'],
+    ['/locations/evansville-henderson', '/locations/evansville-henderson/'],
+    ['/locations/bowling-green-ky', '/locations/bowling-green-ky/'],
+    ['/locations/madisonville-elizabethtown-ky', '/locations/madisonville-elizabethtown-ky/'],
   ]);
   if (!pages.has(route)) return;
   const optOutKey = 'minabocks.analytics.optout';
@@ -54,9 +62,20 @@
   if (isOptedOut()) return;
   if (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
   // Do not give a third-party tag access to unexpected URL parameters.
-  const campaigns = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id']);
+  const campaigns = new Map([
+    ['utm_source', 'campaign_source'], ['utm_medium', 'campaign_medium'],
+    ['utm_campaign', 'campaign_name'], ['utm_content', 'campaign_content'],
+    ['utm_term', 'campaign_term'], ['utm_id', 'campaign_id'],
+  ]);
+  const campaignFields = {};
+  const seen = new Set();
   for (const [key, value] of new URLSearchParams(location.search)) {
+    if (seen.has(key)) return;
+    seen.add(key);
+    // Only the public callback deep link may carry this non-campaign parameter.
+    if (key === 'intent' && route === '/' && value === 'call' && location.hash === '#contact') continue;
     if (!campaigns.has(key) || !/^[a-z0-9_-]{1,64}$/i.test(value)) return;
+    campaignFields[campaigns.get(key)] = value;
   }
   if (location.hash && !document.getElementById(location.hash.slice(1))) return;
 
@@ -78,6 +97,7 @@
   };
   gtag('set', page);
   gtag('config', id, {
+    ...campaignFields,
     send_page_view: false,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
