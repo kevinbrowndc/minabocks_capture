@@ -44,6 +44,8 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 .admin-dialog{box-sizing:border-box;inline-size:min(760px,calc(100% - 24px));max-block-size:calc(100vh - 24px);max-block-size:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;overflow:hidden}.admin-dialog[open]{display:flex;flex-direction:column}.admin-dialog .admin-head{flex:0 0 auto;padding:10px 14px;margin:0;border-bottom:1px solid var(--line)}.admin-dialog .admin-head h2{min-width:0;overflow-wrap:anywhere}.admin-dialog .admin-head button{flex:none}.admin-body{min-width:0;min-height:0;padding:12px 14px 14px;overflow:auto;overflow-x:hidden;overscroll-behavior:contain}.admin-body .editor,.background-picker{max-inline-size:100%;min-inline-size:0}.admin-dialog .background-choices input[type=radio]{inline-size:18px;block-size:18px;min-inline-size:18px;padding:0;margin:0;flex:0 0 18px}.background-choices label{min-inline-size:0;overflow-wrap:anywhere}.background-upload input{display:block;max-inline-size:100%}
 @media(max-width:560px){.admin-dialog{inline-size:calc(100% - 16px)}.admin-dialog .admin-head{padding-inline:11px}.admin-body{padding-inline:10px}.admin-body .editor{padding:10px}.background-choices{grid-template-columns:minmax(0,1fr)}.background-choices label{padding-inline:10px;gap:9px}}
 .shop{min-width:0}.shop .business-name{min-width:0;overflow-wrap:anywhere}.shop .demo-logo{flex-shrink:0}.admin-dialog .fields input.business-name-input{width:100%;min-height:44px;margin:0;background:var(--base);border:1px solid var(--edge);font-size:16px}
+
+.business-identity{grid-template-columns:minmax(0,1fr)!important;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -115,6 +117,8 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 </div>
 <section class="editor" id="appearance" aria-labelledby="appearance-title" hidden>
 <h3 id="appearance-title">Make it yours</h3>
+<div class="fields business-identity"><label>Business name <input type="text" class="business-name-input" id="business-name" value="Maple Street Market" maxlength="64" autocomplete="organization"><small class="muted">Shown on the register. Demo changes reset on reload.</small></label>
+</div>
 <p class="muted">Theme color tints the register. Accent color changes buttons and highlights.</p>
 <fieldset class="background-picker">
 <legend>Register background</legend>
@@ -132,7 +136,6 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <div class="fields">
 <label>Theme color <input id="theme" type="color" value="#713aaa"></label>
 <label>Accent color <input id="accent" type="color" value="#d4adff"></label>
-<label>Business name <input type="text" class="business-name-input" id="business-name" value="Maple Street Market" maxlength="64" autocomplete="organization"><small class="muted">Shown on the register. Demo changes reset on reload.</small></label>
 <label>Header logo <input id="upload-logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small class="muted">A square PNG with a transparent background works best.</small></label>
 <label>Choose a product <select id="product"></select></label>
 <label>Product photo <input id="upload-product" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
