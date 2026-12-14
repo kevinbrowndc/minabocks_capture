@@ -43,6 +43,7 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 .background-picker{min-width:0;margin:0 0 14px;padding:10px;border:1px solid var(--line);border-radius:10px}.background-picker legend{font-weight:800;padding:0 6px}.background-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.background-choices label{display:flex;align-items:center;gap:5px;min-height:44px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;font-size:.88rem;line-height:1.2;cursor:pointer}.background-choices label:has(input:checked){border-color:var(--accent)}.background-choices input{margin:0;accent-color:var(--accent);flex:none}.background-upload{margin-top:10px}.background-upload label{display:grid;gap:5px;font-weight:650;font-size:.88rem}.background-upload input{width:100%;min-width:0;font:inherit}.background-help{margin:6px 0 0}.register-bg-logo{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;z-index:-2;pointer-events:none}.demo[data-background=photo]:not(.classic):has(>.register-bg-logo:not([hidden]))::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,11,.64),rgba(8,6,11,.76));z-index:-1;pointer-events:none}.shop img.demo-logo{background:transparent}.demo[data-background=blank]:not(.classic),.demo[data-background=photo]:not(.classic){background:var(--base)}.demo[data-background=blank]>.canvas,.demo[data-background=photo]>.canvas,.demo.classic>.register-bg-logo{display:none}
 .admin-dialog{box-sizing:border-box;inline-size:min(760px,calc(100% - 24px));max-block-size:calc(100vh - 24px);max-block-size:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:0;overflow:hidden}.admin-dialog[open]{display:flex;flex-direction:column}.admin-dialog .admin-head{flex:0 0 auto;padding:10px 14px;margin:0;border-bottom:1px solid var(--line)}.admin-dialog .admin-head h2{min-width:0;overflow-wrap:anywhere}.admin-dialog .admin-head button{flex:none}.admin-body{min-width:0;min-height:0;padding:12px 14px 14px;overflow:auto;overflow-x:hidden;overscroll-behavior:contain}.admin-body .editor,.background-picker{max-inline-size:100%;min-inline-size:0}.admin-dialog .background-choices input[type=radio]{inline-size:18px;block-size:18px;min-inline-size:18px;padding:0;margin:0;flex:0 0 18px}.background-choices label{min-inline-size:0;overflow-wrap:anywhere}.background-upload input{display:block;max-inline-size:100%}
 @media(max-width:560px){.admin-dialog{inline-size:calc(100% - 16px)}.admin-dialog .admin-head{padding-inline:11px}.admin-body{padding-inline:10px}.admin-body .editor{padding:10px}.background-choices{grid-template-columns:minmax(0,1fr)}.background-choices label{padding-inline:10px;gap:9px}}
+.shop{min-width:0}.shop .business-name{min-width:0;overflow-wrap:anywhere}.shop .demo-logo{flex-shrink:0}.admin-dialog .fields input.business-name-input{width:100%;min-height:44px;margin:0;background:var(--base);border:1px solid var(--edge);font-size:16px}
 </style>
 </head>
 <body>
@@ -99,7 +100,7 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <canvas class="canvas" aria-hidden="true"></canvas>
 <img id="background-logo" class="register-bg-logo" alt="" aria-hidden="true" hidden>
 <div class="bar">
-<div class="shop" id="register-view-title"><span class="demo-logo" aria-hidden="true">M.</span><img class="demo-logo" id="logo" alt="Custom store logo" hidden> Maple Street Market</div>
+<div class="shop" id="register-view-title"><span class="demo-logo" aria-hidden="true">M.</span><img class="demo-logo" id="logo" alt="Custom store logo" hidden><span class="business-name" id="business-display">Maple Street Market</span></div>
 <button type="button" id="exit-register" class="secondary register-exit" aria-label="Exit full screen"><span aria-hidden="true">×</span> Exit</button>
 <div class="controls">
 <button type="button" id="admin-open" class="secondary admin-button" aria-haspopup="dialog" aria-controls="admin-panel">Admin</button>
@@ -131,6 +132,7 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <div class="fields">
 <label>Theme color <input id="theme" type="color" value="#713aaa"></label>
 <label>Accent color <input id="accent" type="color" value="#d4adff"></label>
+<label>Business name <input type="text" class="business-name-input" id="business-name" value="Maple Street Market" maxlength="64" autocomplete="organization"><small class="muted">Shown on the register. Demo changes reset on reload.</small></label>
 <label>Header logo <input id="upload-logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><small class="muted">A square PNG with a transparent background works best.</small></label>
 <label>Choose a product <select id="product"></select></label>
 <label>Product photo <input id="upload-product" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
@@ -428,6 +430,10 @@ async function loadImage(input,target,isLogo,index){
   get('file-status').textContent=isLogo?'Logo updated.':'Product photo updated.';
  }catch(error){get('file-status').textContent=error.message}
 }
+const businessName=get('business-name'),businessDisplay=get('business-display');
+function updateBusinessName(){businessDisplay.textContent=businessName.value.trim()||businessName.defaultValue;}
+businessName.addEventListener('input',updateBusinessName);
+updateBusinessName();
 get('upload-logo').onchange=e=>loadImage(e.target,get('logo'),true);
 get('upload-product').onchange=e=>{const i=Number(get('product').value);loadImage(e.target,photos[i],false,i)};
 const themeInput=get('theme');
