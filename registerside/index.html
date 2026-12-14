@@ -47,6 +47,28 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 
 .business-identity{grid-template-columns:minmax(0,1fr)!important;margin:0 0 12px}
 .cash-completion{padding:19px 2px 10px}.cash-completion .change-amount{display:grid;gap:2px;margin:0 0 16px;line-height:1.05;font-size:1rem;font-weight:700}.cash-completion .change-amount strong{font-size:clamp(3rem,10vw,5rem);letter-spacing:-.045em;color:inherit}.cash-completion .sale-summary{border-top:1px solid var(--line);padding:8px 0 4px;margin:0 0 14px}.cash-completion .primary{width:100%}
+/* Keep the desktop register in one viewport. Long lists stay inside their dialogs. */
+.quick-pagination{display:none}
+@media(min-width:661px){
+ .register-stage.is-expanded{overflow:hidden}
+ .is-expanded .demo,.is-expanded .demo.cart-popup{height:100%;min-height:0;padding:0 14px 56px}
+ .is-expanded .bar{min-height:54px;margin-bottom:5px;padding:5px 0}
+ .is-expanded .items{padding:9px}
+ .is-expanded .tiles{gap:7px;margin-top:6px}
+ .is-expanded .tile .picture{aspect-ratio:auto;height:clamp(62px,calc((100dvh - 310px) / 2),154px)}
+ .is-expanded .tile-label{padding:6px 9px}
+ .is-expanded .fruit-head{margin-bottom:4px}
+ .is-expanded .fruit-search input{padding:6px 9px}
+ .is-expanded .fruit-pagination,.is-expanded .quick-pagination{margin-top:5px}
+ .is-expanded .quick-pagination:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .is-expanded .rs-page-off{display:none!important}
+}
+@media(min-width:661px) and (max-height:500px){
+ .is-expanded .tile .picture{height:clamp(28px,calc((100dvh - 265px) / 2),75px)}
+ .is-expanded .secondary{min-height:34px;padding-block:4px}
+ .is-expanded .fruit-search input{padding-block:3px}
+ .is-expanded .demo,.is-expanded .demo.cart-popup{padding-bottom:44px}
+}
 </style>
 </head>
 <body>
@@ -176,7 +198,7 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <span class="picture coffee-photo" aria-hidden="true" style="--coffee-position:100% 100%"></span>
 <span class="tile-label"><span>Coffee</span><span id="coffee-count">5 items →</span></span>
 </button>
-</div><p class="muted" id="catalog-empty" hidden>No products yet. Use Admin → Manage products to add one.</p>
+</div><div class="quick-pagination" id="quick-pagination" hidden><button class="secondary" id="quick-prev" type="button">Previous</button><span id="quick-page" class="muted" role="status"></span><button class="secondary" id="quick-next" type="button">Next</button></div><p class="muted" id="catalog-empty" hidden>No products yet. Use Admin → Manage products to add one.</p>
 </div>
 <section id="fruit-panel" aria-labelledby="fruit-title" hidden>
 <div class="fruit-head"><h3 id="fruit-title">Fruit</h3><button class="secondary" type="button" id="fruit-back">Back to products</button></div>
@@ -549,8 +571,23 @@ function sync(){cancelAnimationFrame(raf);if(running)raf=requestAnimationFrame(l
 motion.onclick=()=>{running=!running;sync()};reduced.addEventListener('change',e=>{running=!e.matches;sync()});sync();
 const stage=get('register-stage'),launch=get('launch-demo'),expand=get('expand-register'),expandBar=get('expand-register-bar'),exit=get('exit-register');
 const cartSheet=get('cart-sheet'),cartNode=get('sale-cart'),cartHome=get('cart-home'),cartButton=get('register-cart-jump'),cartClose=get('close-cart'),narrowCart=matchMedia('(max-width: 660px)');
+const quickGrid=get('tiles'),quickNav=get('quick-pagination'),quickPrev=get('quick-prev'),quickNext=get('quick-next');
+let quickPage=0;
+function syncQuick(){
+ const paged=stage.classList.contains('is-expanded')&&!narrowCart.matches;
+ const children=[...quickGrid.children];
+ const pages=Math.max(1,Math.ceil(children.length/6));
+ quickPage=paged?Math.min(quickPage,pages-1):0;
+ children.forEach((el,i)=>el.classList.toggle('rs-page-off',paged&&Math.floor(i/6)!==quickPage));
+ quickNav.hidden=!paged||pages<2;quickPrev.disabled=quickPage===0;quickNext.disabled=quickPage>=pages-1;
+ if(!quickNav.hidden)get('quick-page').textContent=(quickPage+1)+' of '+pages;
+}
+quickPrev.onclick=()=>{quickPage=Math.max(0,quickPage-1);syncQuick();if(quickPrev.disabled)quickNext.focus()};
+quickNext.onclick=()=>{quickPage++;syncQuick();if(quickNext.disabled)quickPrev.focus()};
+new MutationObserver(syncQuick).observe(quickGrid,{childList:true});
 function popupMode(){return narrowCart.matches||stage.classList.contains('is-expanded')}
 function syncCart(){
+ syncQuick();
  const popup=popupMode();demo.classList.toggle('cart-popup',popup);cartHome.hidden=popup;cartClose.hidden=!popup;
  if(popup){if(cartNode.parentElement!==cartSheet)cartSheet.append(cartNode)}
  else{if(cartSheet.open)cartSheet.close();if(cartNode.parentElement!==cartHome)cartHome.append(cartNode)}
