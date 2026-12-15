@@ -22,6 +22,7 @@ FOOTER = (PARTS / "site-footer.html").read_text().strip()
 PUBLIC = {
     "index.html": "/",
     "about/index.html": "/about/",
+    "projects/index.html": "/projects/",
     **{path.strip("/") + "/index.html": path for _, path in SERVICES},
     "sample-proposal/index.html": "/sample-proposal/",
     "sample-dashboard/index.html": "/sample-dashboard/",
