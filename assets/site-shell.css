@@ -38,6 +38,11 @@ footer.mb-site-footer {padding:2.3rem 0;border-top:1px solid #49335e}
 @media(max-width:620px){.mb-footer-inner{grid-template-columns:1fr;gap:1.25rem}}
 /* Preserve the homepage's full-height opening and avoid covering its content. */
 body.mb-home .mb-site-header[data-mb-ready] {position:absolute;top:0;left:0;right:0;background:#10091ed9}
+@media(max-width:900px) {
+ /* Keep the mobile header in flow so it cannot overlap the opening line. */
+ body.mb-home .mb-site-header[data-mb-ready] {position:relative;inset:auto}
+ body.mb-home .hero {padding-top:1.5rem}
+}
 body.mb-success {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0}
 body.mb-success .card {margin:auto;padding:2rem}
 body.mb-dashboard .mb-dashboard-frame {display:grid;grid-template-columns:235px minmax(0,1fr)}
