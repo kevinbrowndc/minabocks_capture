@@ -90,6 +90,20 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
  .is-expanded .demo,.is-expanded .demo.cart-popup{padding-bottom:44px}
 }
 </style>
+<style>
+.intro{padding:clamp(18px,4svh,44px) 18px}
+.intro-inner{width:min(100%,960px)}
+.intro .kicker{margin:0}
+.intro h1{font-size:clamp(1.9rem,min(6.15vw,10.4svh),5.45rem);line-height:1.02;letter-spacing:-.065em;text-wrap:balance;margin:clamp(10px,2svh,21px) 0}
+.intro h1 b{font-weight:inherit;white-space:nowrap}
+.intro .pitch{font-size:clamp(.98rem,2.05vw,1.38rem);line-height:1.3;max-width:38rem;margin:0 auto clamp(12px,2.4svh,24px);text-wrap:pretty}
+.hero-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.hero-actions .cta{min-height:44px;padding:8px 14px;font-size:.96rem}
+.intro .hero-meta{line-height:1.4;text-wrap:pretty;margin:12px 0 0}
+.hero-help{margin:7px 0 0;font-size:.8rem;color:#e0c9f1}.hero-help a{color:inherit;text-underline-offset:.16em}
+.rs-setup{max-width:1200px;margin:0 auto;padding:18px 24px 0;scroll-margin-top:85px;color:#e0c9f1}.rs-setup summary{cursor:pointer;font-weight:700}.rs-setup p{max-width:65ch}
+@media(max-width:460px){.intro{padding:18px 12px}.hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:335px;margin:auto}.hero-actions #buy-registerside{grid-column:1/-1}.hero-actions .cta{padding-inline:5px;font-size:.87rem;white-space:normal}.intro .hero-meta{font-size:.79rem}}
+</style>
 </head>
 <body>
 <header class="mb-site-header" data-mb-header>
@@ -134,19 +148,19 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <section class="intro" aria-labelledby="title">
 <canvas class="canvas" aria-hidden="true"></canvas>
 <div class="intro-inner">
-<p class="kicker"><span class="kicker-tag">Independent Chrome Extension for Lightspeed Retail X-Series</span></p>
-<h1 id="title">Customize Your <span>Lightspeed X-Series</span> Sell Screen</h1>
-<p class="pitch">RegisterSide lets you brand your register with your store logo, theme colors, backgrounds, and product photos—without replacing Lightspeed underneath.</p>
-<p class="lede">RegisterSide is an independent desktop Chrome extension that skins the Lightspeed Retail X-Series Sell screen. Keep your existing inventory, pricing, and payment processing intact.</p>
-<div class="hero-actions" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+<p class="kicker"><span class="kicker-tag">Independent Chrome extension</span></p>
+<h1 id="title">Customize your <span>Lightspeed <b>X-Series</b></span> Sell screen</h1>
+<p class="pitch">Brand your register with RegisterSide: your logo, colors, backgrounds, and product photos. Lightspeed still runs the sale.</p>
+<div class="hero-actions">
 <a class="cta" id="buy-registerside" href="https://buy.stripe.com/4gM3cnakP8hGfUF73Iawo01" aria-describedby="license-note">Buy a license · $149</a>
-<a class="cta secondary" href="https://chrome.google.com/webstore/detail/jhgpbkbchihjokjjkehacifpfppefjpp" aria-describedby="license-note">Install Chrome Extension</a>
-<a class="cta secondary" id="launch-demo" href="#demo">Try Interactive Sell Screen Demo</a>
+<a class="cta secondary" href="https://chrome.google.com/webstore/detail/jhgpbkbchihjokjjkehacifpfppefjpp" aria-describedby="license-note">Install in Chrome</a>
+<a class="cta secondary" id="launch-demo" href="#demo">Try the free demo</a>
 </div>
-<p class="hero-meta" id="license-note">One-time purchase for one Lightspeed X-Series store URL. Enter your store URL at Stripe checkout. Minabocks emails your activation code to the address you use at checkout. Enter the code in the RegisterSide popup in Chrome.</p>
-<p class="hero-meta">Requires desktop Google Chrome and an active Lightspeed Retail X-Series account. The demo below is free and simulated. <a href="/#contact" style="color:inherit">Contact Minabocks for help</a>.</p>
+<p class="hero-meta" id="license-note">One-time license for one store URL. Activation code emailed after payment.<br>Requires desktop Chrome and an active Lightspeed Retail X-Series account.</p>
+<p class="hero-help"><a href="#registerside-setup">How activation works</a> <span aria-hidden="true">·</span> <a href="/#contact">Get help</a></p>
 </div>
 </section>
+<section id="registerside-setup" class="rs-setup" aria-label="RegisterSide activation"><details><summary>How to activate your license</summary><p>Enter your Lightspeed X-Series store URL at Stripe checkout. Minabocks sends the code to the email address you use at checkout. Open the RegisterSide popup in desktop Chrome and enter your store URL, existing Quick Keys, and activation code.</p></details></section>
 <section id="demo" class="wrap" aria-labelledby="demo-heading">
 <p class="kicker">The demo register</p>
 <h2 id="demo-heading">Same sale. Different screen.</h2>
