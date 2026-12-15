@@ -3,11 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Try the RegisterSide concept: a customizable touchscreen register skin from Minabocks.">
+<meta name="robots" content="index, follow">
+<meta name="description" content="Customize your Lightspeed Retail X-Series Sell screen with your own logo, brand colors, custom backgrounds, and product photos using the RegisterSide Chrome extension.">
 <link rel="canonical" href="https://minabocks.com/registerside/">
 <link rel="icon" href="/favicon.ico">
-<title>RegisterSide for Lightspeed X-Series | Minabocks</title>
+<title>Customize Lightspeed X-Series Sell Screen – RegisterSide Chrome Extension | Minabocks</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Minabocks">
+<meta property="og:title" content="Customize Lightspeed X-Series Sell Screen – RegisterSide Chrome Extension | Minabocks">
+<meta property="og:description" content="Customize your Lightspeed Retail X-Series Sell screen with your own logo, brand colors, custom backgrounds, and product photos using the RegisterSide Chrome extension.">
+<meta property="og:url" content="https://minabocks.com/registerside/">
+<meta property="og:image" content="https://minabocks.com/assets/registerside-share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="RegisterSide’s branded Sell screen with product photo tiles and a cart.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Customize Lightspeed X-Series Sell Screen – RegisterSide Chrome Extension | Minabocks">
+<meta name="twitter:description" content="Customize your Lightspeed Retail X-Series Sell screen with your own logo, brand colors, custom backgrounds, and product photos using the RegisterSide Chrome extension.">
+<meta name="twitter:image" content="https://minabocks.com/assets/registerside-share.png">
+<meta name="twitter:image:alt" content="RegisterSide’s branded Sell screen with product photo tiles and a cart.">
 <link rel="stylesheet" href="/assets/site-shell.css">
 <script defer src="/assets/site-shell.js"></script>
 <style>
@@ -113,20 +128,20 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <section class="intro" aria-labelledby="title">
 <canvas class="canvas" aria-hidden="true"></canvas>
 <div class="intro-inner">
-<p class="kicker"><span class="kicker-tag">Available on the Chrome Web Store</span></p>
-<h1 id="title">Register<span>Side</span></h1>
-<p class="pitch">Give your old register a new screen.</p>
-<p class="lede">A customizable register skin for Lightspeed Retail X-Series on desktop Chrome. Put your own colors, logo, and product photos up front without replacing the register underneath.</p>
+<p class="kicker"><span class="kicker-tag">Independent Chrome Extension for Lightspeed Retail X-Series</span></p>
+<h1 id="title">Customize Your <span>Lightspeed X-Series</span> Sell Screen</h1>
+<p class="pitch">Brand your register with your store logo, theme colors, backgrounds, and product photos—without replacing Lightspeed underneath.</p>
+<p class="lede">RegisterSide is an independent desktop Chrome extension that skins the Lightspeed Retail X-Series Sell screen. Keep your existing inventory, pricing, and payment processing intact.</p>
 <div class="hero-actions" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-<a class="cta" href="https://chrome.google.com/webstore/detail/jhgpbkbchihjokjjkehacifpfppefjpp">Install from Chrome Web Store</a>
-<a class="cta secondary" id="launch-demo" href="#demo">Open full-screen demo <span aria-hidden="true">&nbsp;↗</span></a>
+<a class="cta" href="https://chrome.google.com/webstore/detail/jhgpbkbchihjokjjkehacifpfppefjpp">Install Chrome Extension</a>
+<a class="cta secondary" id="launch-demo" href="#demo">Try Interactive Sell Screen Demo <span aria-hidden="true">&nbsp;↗</span></a>
 </div>
-<p class="hero-meta">The extension requires desktop Chrome and an existing Lightspeed Retail X-Series account. Try the demo without installing anything.</p>
+<p class="hero-meta">Requires desktop Google Chrome and an active Lightspeed Retail X-Series account. Interactive web demo below is simulated.</p>
 </div>
 </section>
-<section id="demo" class="wrap" aria-labelledby="demo-title">
+<section id="demo" class="wrap" aria-labelledby="demo-heading">
 <p class="kicker">The demo register</p>
-<h2 id="demo-title">Same sale. Different screen.</h2>
+<h2 id="demo-heading">Same sale. Different screen.</h2>
 <p class="section-caption">Open full screen on desktop, tablet, or phone. Try the Admin controls, add products, or run a simulated checkout. The cart stays put when you switch views.</p>
 <button type="button" class="secondary register-launch" id="expand-register" aria-haspopup="dialog" aria-controls="register-stage">Open full-screen demo</button>
 <div class="register-stage" id="register-stage">
@@ -142,7 +157,7 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 </div>
 </div>
 <dialog class="tender-dialog admin-dialog" id="admin-panel" aria-labelledby="admin-title">
-<div class="admin-head"><h2 id="admin-title">Register settings</h2><button type="button" id="admin-done" class="secondary" autofocus>Done</button></div>
+<div class="admin-head"><p id="admin-title" style="font-size:1.2rem;font-weight:800;line-height:1.1;margin:0">Register settings</p><button type="button" id="admin-done" class="secondary" autofocus>Done</button></div>
 <div class="admin-body"><div class="admin-choices">
 <button type="button" id="catalog-toggle" class="secondary" aria-expanded="false" aria-controls="catalog-editor">Manage products</button>
 <button type="button" id="edit" class="secondary" aria-expanded="false" aria-controls="appearance">Edit appearance</button>
@@ -266,13 +281,13 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 </dialog>
 </div>
 <div class="fact-grid">
-<div class="fact"><strong>Your store’s look</strong><p>Try your own logo, product photos, and theme colors on a touchscreen layout.</p></div>
-<div class="fact"><strong>Your register underneath</strong><p>The goal is to leave pricing, inventory, and checkout with your existing POS.</p></div>
-<div class="fact"><strong>First target: X-Series</strong><p>This web demo is simulated and does not connect to Lightspeed or take payments. The initial one-item cart handoff was tested separately in a Lightspeed sandbox.</p></div>
+<div class="fact"><strong>Beyond Lightspeed Quick Keys</strong><p>Native Lightspeed Quick Keys let you arrange product tiles and show product photos. RegisterSide brands the entire Sell screen with a store logo in the header, custom backgrounds, and your store’s color palette.</p></div>
+<div class="fact"><strong>Visual Skin Only—Not a New POS</strong><p>RegisterSide changes how the Sell screen looks in desktop Chrome. Live inventory, tax rules, and card and cash payment handling stay entirely in Lightspeed X-Series. RegisterSide does not sync inventory or process payments.</p></div>
+<div class="fact"><strong>Simulated Browser Demo</strong><p>The demo runs locally in your browser with sample products and simulated cash and card payments. Try your branding without signing in or making a sale, then install RegisterSide from the Chrome Web Store when you’re ready.</p></div>
 </div>
 </section>
 </main>
-<footer class="end">RegisterSide is a Minabocks concept. Not affiliated with Lightspeed.</footer>
+<footer class="end">RegisterSide is an independent Chrome extension built by <a href="/">Minabocks</a>. Not affiliated with, endorsed by, or sponsored by Lightspeed Commerce Inc.</footer>
 <script>
 (() => {
 const get=id=>document.getElementById(id), demo=document.querySelector('.demo');
