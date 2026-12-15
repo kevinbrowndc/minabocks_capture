@@ -100,7 +100,13 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
     </button>
     <nav id="mb-site-nav" class="mb-site-nav" aria-label="Main navigation">
       <a href="/about/">About</a>
-      <a href="/projects/">Projects</a>
+      <details class="mb-nav-group">
+        <summary>Projects</summary>
+        <ul>
+          <li><a href="/projects/">Case Studies</a></li>
+          <li><a href="/registerside/" aria-current="page">RegisterSide</a></li>
+        </ul>
+      </details>
       <details class="mb-nav-group">
         <summary>Services</summary>
         <ul>
