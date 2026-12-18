@@ -20,7 +20,23 @@ remove.onclick=async()=>{
  try{await S.artStore('delete');stash(null);$('upload-note').textContent='Saved art removed from this screen.';}
  catch{$('upload-note').textContent='Could not remove saved art. Check this browser’s storage settings.';}
 };
-S.artStore('get').then(blob=>{if(blob instanceof Blob&&!lastBlob)stash(blob);}).catch(()=>{});
+// Reopen to the last painting on this display without another phone pairing.
+// An explicit setup visit, or interacting before storage opens, always wins.
+let startupTouched=false;
+const bypassRestore=new URLSearchParams(location.search).has('setup');
+const touchStartup=()=>{startupTouched=true;};
+document.addEventListener('pointerdown',touchStartup,{capture:true,once:true});
+document.addEventListener('keydown',touchStartup,{capture:true,once:true});
+S.artStore('get').then(async blob=>{
+ if(!(blob instanceof Blob)||lastBlob)return;
+ stash(blob);
+ if(!startupTouched&&!bypassRestore&&!run){
+  await window.stillframeShowUpload(blob,false);
+ }
+}).catch(()=>{}).finally(()=>{
+ document.removeEventListener('pointerdown',touchStartup,true);
+ document.removeEventListener('keydown',touchStartup,true);
+});
 function drawCode(href){
  if(typeof window.qrcode!=='function')return;
  const code=window.qrcode(0,'M');code.addData(href);code.make();
