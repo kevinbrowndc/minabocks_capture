@@ -9,17 +9,18 @@
 <meta name="description" content="Try Stillframe, a full-screen TV photo gallery demo by Minabocks.">
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#061215;color:#f0fbfc;font:16px system-ui,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #8cf1df;outline-offset:5px}
-.setup{max-width:1100px;padding:40px clamp(20px,6vw,76px);margin:auto}.eyebrow a{color:inherit;text-decoration:none}.eyebrow a:hover{text-decoration:underline}.eyebrow{color:#9ce8db;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800}.board{display:grid;grid-template-columns:1fr .9fr;gap:44px;align-items:center;margin:clamp(28px,8vh,92px) 0}h1{font-size:clamp(3.4rem,9vw,7.4rem);letter-spacing:-.085em;line-height:.92;margin:.3em 0}.lede{max-width:34ch;color:#b2c8cb;font-size:1.2rem;line-height:1.5}.cover{position:relative;overflow:hidden;border-radius:24px;aspect-ratio:4/3;background:#285055;border:1px solid #467170}.cover>img,.scene>img{display:block;width:100%;height:100%;object-fit:contain}.cover>img,.viewer:not(.fit-photo) .scene>img{object-fit:cover}.viewer:fullscreen{width:100%;height:100%}.tag{position:absolute;left:16px;bottom:16px;padding:8px 12px;border-radius:8px;background:#061215e8}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 16px}.actions button,select,.toolbar button{padding:12px 17px;border-radius:9px;background:#162d31;border:1px solid #476166}.actions button.primary{background:#9ce8db;color:#092421;font-weight:800;border-color:#9ce8db}.settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center}label,.quiet{color:#b2c8cb}select{margin-left:6px}.quiet{font-size:.9rem;line-height:1.5}.viewer{position:fixed;inset:0;background:#000;overflow:hidden}.viewer[hidden],.setup[hidden],.toolbar[hidden]{display:none}.scene{position:absolute;inset:0}.veil{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#000d);padding:64px clamp(16px,4vw,64px) clamp(16px,4vh,44px);pointer-events:none}.veil p{margin:0 0 10px}.toolbar{pointer-events:auto;display:flex;gap:10px;flex-wrap:wrap}.toolbar button{background:#071516eb}.info{color:#e4f7f9;text-shadow:0 1px 4px #000}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:710px){.board{grid-template-columns:1fr;gap:22px}.cover{aspect-ratio:16/8;order:-1}.setup{padding-top:24px}} 
+.setup{max-width:1100px;padding:40px clamp(20px,6vw,76px);margin:auto}.eyebrow a{color:inherit;text-decoration:none}.eyebrow a:hover{text-decoration:underline}.eyebrow{color:#9ce8db;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800}.board{display:grid;grid-template-columns:1fr .9fr;gap:44px;align-items:center;margin:clamp(28px,8vh,92px) 0}h1{font-size:clamp(3.4rem,9vw,7.4rem);letter-spacing:-.085em;line-height:.92;margin:.3em 0}.lede{max-width:34ch;color:#b2c8cb;font-size:1.2rem;line-height:1.5}.cover{position:relative;overflow:hidden;border-radius:24px;aspect-ratio:4/3;background:#285055;border:1px solid #467170}.cover>img,.scene>img{display:block;width:100%;height:100%;object-fit:contain}.cover>img,.viewer:not(.fit-photo) .scene>img{object-fit:cover}.viewer:fullscreen{width:100%;height:100%}.tag{position:absolute;left:16px;bottom:16px;padding:8px 12px;border-radius:8px;background:#061215e8}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 16px}.actions button,select,.toolbar button{padding:12px 17px;border-radius:9px;background:#162d31;border:1px solid #476166}.actions button.primary{background:#9ce8db;color:#092421;font-weight:800;border-color:#9ce8db}.settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center}label,.quiet{color:#b2c8cb}select{margin-left:6px}.credits{color:#b2c8cb;font-size:.95rem;line-height:1.6}.credits a{color:#9ce8db}.credits summary{cursor:pointer;width:max-content}.credits summary:focus-visible{outline:3px solid #8cf1df;outline-offset:4px}.quiet{font-size:.9rem;line-height:1.5}.viewer{position:fixed;inset:0;background:#000;overflow:hidden}.viewer[hidden],.setup[hidden],.toolbar[hidden]{display:none}.scene{position:absolute;inset:0}.veil{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#000d);padding:64px clamp(16px,4vw,64px) clamp(16px,4vh,44px);pointer-events:none}.veil p{margin:0 0 10px}.toolbar{pointer-events:auto;display:flex;gap:10px;flex-wrap:wrap}.toolbar button{background:#071516eb}.info{color:#e4f7f9;text-shadow:0 1px 4px #000}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:710px){.board{grid-template-columns:1fr;gap:22px}.cover{aspect-ratio:16/8;order:-1}.setup{padding-top:24px}} 
 </style>
 </head>
 <body>
 <main class="setup" id="setup">
 <p class="eyebrow"><a href="/">Minabocks</a> · TV Lab</p>
 <section class="board"><div><h1>Stillframe</h1><p class="lede">Turn your TV into a quiet, full-screen photo gallery.</p>
-<div class="actions"><button class="primary" id="start" autofocus>Play sample gallery</button><button id="choose">Choose photos</button><input id="files" type="file" accept="image/*" multiple hidden></div>
+<div class="actions"><button class="primary" id="start" autofocus>Play graffiti gallery</button><button id="choose">Choose photos</button><input id="files" type="file" accept="image/*" multiple hidden></div>
 <div class="settings"><label for="delay">Change every <select id="delay"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select></label></div>
 <p class="quiet" id="status" role="status">Your photos stay in this browser. Nothing is uploaded.</p><p class="quiet">To try it on a TV, open this page in desktop Chrome and cast the tab. Play opens the full-screen gallery when supported. Use your keyboard for this demo.</p></div>
-<div class="cover"><img id="cover" alt="Illustrated mountain landscape"><span class="tag">Sample gallery</span></div></section>
+<div class="cover"><img id="cover" src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Graffiti_Alley_TO.jpg/1280px-Graffiti_Alley_TO.jpg" alt="Wide photo of graffiti-covered walls in Toronto"><span class="tag">Graffiti gallery · 6 photos</span></div></section>
+<details class="credits"><summary>Photo credits</summary><p>Photographs from Wikimedia Commons. Fill mode crops the image on screen; Fit shows the full photograph.</p><ul><li><a href="https://commons.wikimedia.org/wiki/File:Graffiti_Alley_TO.jpg">Graffiti Alley, Toronto</a> · Irina M Neacsu · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Graffiti_in_Amsterdam_city%2C_photo_of_January_2020_by_Fons_Heijnsbroek.jpg">Amsterdam: Painted brick</a> · Fons Heijnsbroek · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:BERLIN_GRAFFITI.jpg">Berlin graffiti</a> · Wendelin Jacober · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Sprayed_graffiti_on_a_wooden_wall%2C_like_ornaments_-_Amsterdam_city.jpg">Amsterdam: Blue spray paint</a> · Fons Heijnsbroek · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Graffiti_Alley%2C_Toronto%2C_2023.jpg">Toronto: Graffiti Alley, 2023</a> · Another Believer · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Brick_wall_with_graffiti_tags_and_textures_in_the_old_city%3B_free_photo_Amsterdam_city%2C_Fons_Heijnsbroek_01-2022.jpg">Amsterdam: Old City tags</a> · Fons Heijnsbroek · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></li></ul></details>
 </main>
 <section id="viewer" class="viewer" tabindex="-1" aria-label="Photo gallery" hidden>
 <div class="scene"><img id="photo" alt=""></div>
@@ -35,16 +36,37 @@ var $=function(id){return document.getElementById(id);};
 var setup=$('setup'),viewer=$('viewer'),photo=$('photo'),overlay=$('overlay'),toolbar=$('toolbar'),status=$('status'),files=$('files'),start=$('start'),play=$('play'),full=$('full'),delay=$('delay');
 var framing=$('framing');
 var buttons=Array.prototype.slice.call(toolbar.querySelectorAll('button')),gallery=[],local=[],index=0,paused=false,timer=null,fade=null,session=0,isOpen=false,userFullscreen=false,busy=false;
-function landscape(colors,sun,shift){
- var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><linearGradient id="g" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs><path fill="url(#g)" d="M0 0h1600v900H0z"/><circle cx="'+sun+'" cy="273" r="103" fill="'+colors[2]+'"/><path fill="'+colors[3]+'" d="M0 578 215 400l135 59 221-230 198 235 148-96 155 133 95-57 433 196v260H0z" transform="translate('+shift+' 0) scale(1.04 1)"/><path fill="'+colors[4]+'" d="M0 690 229 524l124 66 140-55 292 143 219-102 163 50 223-91 210 112v253H0z"/><path fill="'+colors[5]+'" d="M0 750q230-80 453-20t406-4q198-62 393-16t348 15v175H0z"/><path fill="none" stroke="'+colors[2]+'" opacity=".28" stroke-width="3" d="M505 789h375m-317 31h660m-244-55h188"/></svg>';
- return 'data:image/svg+xml,'+encodeURIComponent(s);
-}
 var sample=[
- {name:'Across the ridge',url:landscape(['#13343d','#658b83','#f2c28c','#456c69','#284c50','#132f36'],1080,-45)},
- {name:'Sundown basin',url:landscape(['#241e3e','#d99074','#ffe1a3','#805978','#523d66','#292849'],460,0)},
- {name:'Blue hour',url:landscape(['#091b39','#446c97','#e7ebdc','#3f6086','#254567','#101e38'],1230,-20)}
+  {
+    "name": "Graffiti Alley, Toronto",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Graffiti_Alley_TO.jpg/1280px-Graffiti_Alley_TO.jpg"
+  },
+  {
+    "name": "Amsterdam: Painted brick",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Graffiti_in_Amsterdam_city%2C_photo_of_January_2020_by_Fons_Heijnsbroek.jpg/1280px-Graffiti_in_Amsterdam_city%2C_photo_of_January_2020_by_Fons_Heijnsbroek.jpg"
+  },
+  {
+    "name": "Berlin graffiti",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/BERLIN_GRAFFITI.jpg/1280px-BERLIN_GRAFFITI.jpg"
+  },
+  {
+    "name": "Amsterdam: Blue spray paint",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Sprayed_graffiti_on_a_wooden_wall%2C_like_ornaments_-_Amsterdam_city.jpg/1280px-Sprayed_graffiti_on_a_wooden_wall%2C_like_ornaments_-_Amsterdam_city.jpg"
+  },
+  {
+    "name": "Toronto: Graffiti Alley, 2023",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Graffiti_Alley%2C_Toronto%2C_2023.jpg/1280px-Graffiti_Alley%2C_Toronto%2C_2023.jpg"
+  },
+  {
+    "name": "Amsterdam: Old City tags",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Brick_wall_with_graffiti_tags_and_textures_in_the_old_city%3B_free_photo_Amsterdam_city%2C_Fons_Heijnsbroek_01-2022.jpg/1280px-Brick_wall_with_graffiti_tags_and_textures_in_the_old_city%3B_free_photo_Amsterdam_city%2C_Fons_Heijnsbroek_01-2022.jpg"
+  }
 ];
-$('cover').src=sample[0].url;
+var nextPhoto=new Image();
+photo.addEventListener('error',function(){
+ if(!isOpen)return;reveal();
+ $('info').textContent='This photo could not load. Use Next to keep going.';
+});
 function cancel(){clearInterval(timer);timer=null;}
 function hideControls(){
  if(!isOpen||paused)return;
@@ -58,6 +80,7 @@ function paint(){
  if(!gallery.length)return;
  var item=gallery[index];photo.alt=item.name;photo.src=item.url;
  $('info').textContent=item.name+'  ·  '+(index+1)+' / '+gallery.length;
+ if(gallery.length>1)nextPhoto.src=gallery[(index+1)%gallery.length].url;
 }
 function move(delta){index=(index+delta+gallery.length)%gallery.length;paint();}
 function restart(){cancel();if(isOpen&&!paused&&gallery.length>1)timer=setInterval(function(){move(1);},Number(delay.value)*1000);}
