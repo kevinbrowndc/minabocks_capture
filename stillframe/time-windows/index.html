@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Time Windows · Stillframe</title>
+<meta name="description" content="Take a silent streetcar ride down San Francisco's Market Street in 1906. A Stillframe Time Window.">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark;--ink:#eff6ec;--muted:#b8c9c0;--paper:#d8e8c8}
+*{box-sizing:border-box}body{margin:0;background:#101916;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+a{color:var(--paper)}a:focus-visible,button:focus-visible{outline:3px solid #d8e8c8;outline-offset:5px}
+main{max-width:1150px;margin:auto;padding:clamp(24px,6vw,78px)}
+.back{display:inline-block;margin-bottom:clamp(22px,6vh,64px);font-size:.91rem}
+.intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(20px,5vw,65px)}
+.eyebrow{color:var(--paper);letter-spacing:.17em;text-transform:uppercase;font-size:.77rem;font-weight:750}
+h1{font:normal clamp(3.1rem,8vw,6.6rem)/.94 Georgia,serif;letter-spacing:-.055em;margin:.26em 0}
+.lede{max-width:34ch;font-size:clamp(1.05rem,2vw,1.28rem);color:var(--muted)}
+.cover{width:100%;aspect-ratio:4/3;object-fit:cover;background:#090e0c}
+button{border:1px solid #637970;border-radius:8px;padding:.73em 1.05em;background:#182621;color:inherit;font:inherit;cursor:pointer}
+.primary{background:var(--paper);color:#162019;border-color:var(--paper);font-weight:750;margin-top:.45rem}
+.note,details{font-size:.92rem;color:var(--muted)}details{margin-top:2rem}summary{width:fit-content;cursor:pointer}
+#screen{position:fixed;inset:0;background:#000;overflow:hidden}
+#screen:fullscreen{width:100%;height:100%}
+#screen[hidden],#panel[hidden],main[hidden],button[hidden],#notice[hidden]{display:none}
+#screen.quiet{cursor:none}
+video{display:block;width:100%;height:100%;object-fit:cover}
+#screen.fit video{object-fit:contain}
+@media(orientation:portrait){#screen:not(.force-fill) video{object-fit:contain}}
+#panel{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#000e);padding:3.5rem max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));display:flex;gap:9px;flex-wrap:wrap}
+#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.8rem 1rem;max-width:calc(100% - 2rem);text-align:center;background:#101916e8;border-radius:8px}
+@media(max-width:700px){.intro{grid-template-columns:1fr}.cover{order:-1;aspect-ratio:16/9}.back{margin-bottom:18px}}
+</style>
+</head>
+<body>
+<main id="setup">
+<a class="back" href="/stillframe/?setup=1">← Stillframe</a>
+<section class="intro" aria-labelledby="title">
+<div>
+<p class="eyebrow">Time Windows · No. 01</p>
+<h1 id="title">San Francisco,<br>1906</h1>
+<p class="lede">Take a streetcar down Market Street, past horse-drawn wagons and some of the city’s earliest cars.</p>
+<button id="open" class="primary" type="button">Open Time Window</button>
+<p class="note">Silent black-and-white film, on repeat. Tap the film or press ↓ for controls.</p>
+</div>
+<img class="cover" src="https://tile.loc.gov/storage-services/service/mbrs/ntscrm/00015143/00015143.jpg" alt="Horse-drawn wagons and streetcars on Market Street, San Francisco">
+</section>
+<details><summary>About the film</summary><p><a href="https://www.loc.gov/item/00694408/">A Trip Down Market Street Before the Fire</a>, Miles Brothers, April 1906. The Library of Congress lists this collection as public domain. Credit: Library of Congress, Motion Picture, Broadcasting, and Recorded Sound Division, <em>Before and After the Great Earthquake and Fire: Early Films of San Francisco, 1897 to 1916</em>. Display framing may crop the original; playback is silent.</p></details>
+</main>
+<section id="screen" tabindex="-1" aria-label="San Francisco 1906 film viewer" hidden>
+<video id="film" preload="none" muted playsinline loop disablepictureinpicture poster="https://tile.loc.gov/storage-services/service/mbrs/ntscrm/00015143/00015143.jpg" aria-label="Silent film of a streetcar ride along Market Street"></video>
+<div id="notice" role="status" hidden></div>
+<div id="panel" aria-label="Playback controls" hidden>
+<button id="play" type="button">Pause</button><button id="restart" type="button">Restart</button><button id="fit" type="button">Fit whole film</button><button id="full" type="button">Full screen</button><button id="exit" type="button">Back to setup</button>
+</div>
+</section>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var setup=$('setup'), screen=$('screen'), film=$('film'), panel=$('panel'), notice=$('notice'), open=$('open'), play=$('play'), fit=$('fit'), full=$('full');
+var timer=0, wide=window.matchMedia('(orientation: landscape)'), framing=null;
+function fullElements(){return document.fullscreenElement;}
+function hide(){clearTimeout(timer);panel.hidden=true;screen.classList.add('quiet');if(panel.contains(document.activeElement))screen.focus();}
+function reveal(focus){clearTimeout(timer);panel.hidden=false;screen.classList.remove('quiet');if(focus)play.focus();else timer=setTimeout(function(){if(!film.paused&&!film.error&&!panel.contains(document.activeElement))hide();},4500);}
+function msg(s){notice.textContent=s;notice.hidden=!s;}
+function askFull(){try{if(screen.requestFullscreen&&!fullElements())Promise.resolve(screen.requestFullscreen()).catch(function(){});}catch(e){}}
+function syncFrame(){var fill=framing===null?wide.matches:framing;screen.classList.toggle('fit',!fill);screen.classList.toggle('force-fill',fill);fit.textContent=fill?'Fit whole film':'Fill screen';}
+function begin(){
+ film.muted=true;msg('');
+ if(film.error)film.load();
+ try{Promise.resolve(film.play()).catch(function(){if(!screen.hidden){msg('Could not start the film. Press Play to retry.');reveal(false);}});}catch(e){msg('Could not start the film.');reveal(false);}
+}
+function close(){hide();screen.hidden=true;film.pause();if(fullElements()===screen&&document.exitFullscreen)Promise.resolve(document.exitFullscreen()).catch(function(){});setup.hidden=false;open.focus();}
+full.hidden=!screen.requestFullscreen;
+if(wide.addEventListener)wide.addEventListener('change',syncFrame);else if(wide.addListener)wide.addListener(syncFrame);
+open.onclick=function(){
+ setup.hidden=true;screen.hidden=false;syncFrame();hide();screen.focus();
+ if(!film.getAttribute('src'))film.src="https://tile.loc.gov/storage-services/service/mbrs/ntscrm/00015143/00015143.mp4";
+ begin();askFull();
+};
+play.onclick=function(){if(film.paused)begin();else film.pause();};
+$('restart').onclick=function(){if(film.readyState)film.currentTime=0;begin();};
+fit.onclick=function(){var fill=framing===null?wide.matches:framing;framing=!fill;syncFrame();};
+full.onclick=function(){if(fullElements()===screen&&document.exitFullscreen)Promise.resolve(document.exitFullscreen()).catch(function(){});else askFull();};
+$('exit').onclick=close;
+document.addEventListener('fullscreenchange',function(){full.textContent=fullElements()===screen?'Exit full screen':'Full screen';});
+film.addEventListener('playing',function(){msg('');play.textContent='Pause';if(!panel.hidden)reveal(false);});
+film.addEventListener('pause',function(){play.textContent='Play';});
+film.addEventListener('error',function(){if(!screen.hidden){msg('The Library of Congress video could not load. Press Play to retry.');reveal(false);}});
+screen.addEventListener('click',function(e){if(!panel.contains(e.target)){if(panel.hidden)reveal(false);else hide();}});
+document.addEventListener('keydown',function(e){
+ if(screen.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'||e.key==='Backspace'||e.key==='BrowserBack'||e.key==='GoBack'||e.keyCode===461||e.keyCode===10009){e.preventDefault();close();return;}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(e.key==='ArrowDown')reveal(true);else hide();return;}
+ if(!panel.hidden&&panel.contains(e.target)&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();var buttons=Array.prototype.filter.call(panel.querySelectorAll('button'),function(b){return !b.hidden;});var i=buttons.indexOf(e.target);buttons[(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length].focus();return;}
+ if((e.key==='Enter'||e.key===' ')&&!panel.contains(e.target)){e.preventDefault();if(panel.hidden)reveal(true);else hide();}
+});
+})();
+</script>
+</body></html>
