@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
+import { testUploadUnlocked } from '../lib/stillframe-checkout-test.mjs';
 
 const storeName='stillframe-signaling-v1';
 const TTL=5*60*1000;
@@ -32,6 +33,7 @@ export function handlerFor(makeStore,now=Date.now){
   try{
    const store=makeStore();
    if(b.action==='create'){
+    if((b.paidTest===true||process.env.STILLFRAME_ENFORCE_TEST_UNLOCK==='true')&&!await testUploadUnlocked(req))return reply(402,{error:'Complete the test checkout on this display before pairing.'});
     if(!hex(b.senderHash,64)||!desc(b.offer,'offer')||b.senderHash===digest(b.token))return reply(400,{error:'Invalid pairing request.'});
     const expiresAt=now()+TTL;
     const r=await store.setJSON(roomKey(id),{viewerHash:digest(b.token),senderHash:b.senderHash,offer:{type:'offer',sdp:b.offer.sdp},expiresAt},{onlyIfNew:true});

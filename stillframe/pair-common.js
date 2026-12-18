@@ -12,7 +12,7 @@ function parse(hash){const [id,token,...other]=hash.replace(/^#/,'').split('.');
 async function api(action,id,token,extra={},signal){
  const deadline=new AbortController();const timer=setTimeout(()=>deadline.abort(),9000);
  const abort=()=>deadline.abort();if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
- try{const r=await fetch(endpoint,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({action,id,token,...extra}),signal:deadline.signal});
+ try{const r=await fetch(endpoint,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},credentials:action==='create'?'same-origin':'omit',body:JSON.stringify({action,id,token,...extra}),signal:deadline.signal});
  let b={};try{b=await r.json()}catch{}
  if(!r.ok){const e=new Error(b.error||'Could not reach Stillframe pairing.');e.http=r.status;throw e;}return b;
  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
