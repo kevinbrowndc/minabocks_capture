@@ -695,5 +695,21 @@ syncCart();
 if(location.hash==='#demo'&&touchLayout.matches)openRegister(expand);
 })();
 </script>
+<script>
+(() => {
+  const panel = document.querySelector('#registerside-walkthrough');
+  const trigger = panel.querySelector('summary');
+  const video = panel.querySelector('video');
+  trigger.addEventListener('click', event => {
+    event.preventDefault();
+    panel.open = !panel.open;
+    if (panel.open) {
+      video.play().catch(() => { /* Native controls remain available. */ });
+    } else {
+      video.pause();
+    }
+  });
+})();
+</script>
 </body>
 </html>
