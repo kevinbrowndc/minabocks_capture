@@ -89,6 +89,12 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
  .is-expanded .fruit-search input{padding-block:3px}
  .is-expanded .demo,.is-expanded .demo.cart-popup{padding-bottom:44px}
 }
+
+.rs-walkthrough{max-width:680px;margin:1rem auto 0;text-align:center}
+.rs-walkthrough summary{box-sizing:border-box;display:list-item;width:fit-content;max-width:100%;margin:0 auto;padding:.6rem .85rem;color:#e8dbff;background:#251738;border:1px solid #75608e;border-radius:.6rem;cursor:pointer;font-weight:700;line-height:1.4}
+.rs-walkthrough summary:focus-visible{outline:2px solid #e8dbff;outline-offset:4px}
+.rs-walkthrough video{display:block;width:100%;max-height:min(48vh,440px);margin:.8rem 0 .45rem;background:#100c17;border-radius:.6rem}
+.rs-walkthrough p{font-size:.85rem;margin:.35rem 0 0;color:#dfd0f2}
 </style>
 <style>
 .intro{padding:clamp(18px,4svh,44px) 18px}
@@ -156,6 +162,14 @@ html.rs-demo-open,html.rs-demo-open body{overflow:hidden;overscroll-behavior:non
 <a class="cta secondary" href="https://chrome.google.com/webstore/detail/jhgpbkbchihjokjjkehacifpfppefjpp" aria-describedby="license-note">Install in Chrome</a>
 <a class="cta secondary" id="launch-demo" href="#demo">Try the free demo</a>
 </div>
+<details class="rs-walkthrough" id="registerside-walkthrough">
+  <summary>Watch the 1-minute walkthrough</summary>
+  <video controls playsinline preload="none" aria-label="RegisterSide walkthrough of the simulated Lightspeed X-Series Sell screen">
+    <source src="/assets/registerside-walkthrough.mp4" type="video/mp4">
+    <a href="/assets/registerside-walkthrough.mp4">Open the RegisterSide walkthrough</a>
+  </video>
+  <p>Recorded in the simulator. Live checkout stays in Lightspeed.</p>
+</details>
 <p class="hero-meta" id="license-note">One-time license for one store URL. Activation code emailed after payment.<br>Requires desktop Chrome and an active Lightspeed Retail X-Series account.</p>
 <p class="hero-help"><a href="#registerside-setup">How activation works</a> <span aria-hidden="true">·</span> <a href="/#contact">Get help</a></p>
 </div>
