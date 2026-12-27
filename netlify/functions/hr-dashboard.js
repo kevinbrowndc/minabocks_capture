@@ -45,7 +45,38 @@ exports.handler=async(event)=>{
    }
    return {status:raw.length?'ok':'pending',trackingStart,start,end,limited,totals,channels:[...channels.values()].sort((a,b)=>(b.applications+b.enquiries)-(a.applications+a.enquiries)||a.label.localeCompare(b.label))};
  };
- const archive=async()=>{const base='https://api.github.com/repos/'+env.FORECAST_ARCHIVE_REPO+'/contents/prospective-2026-11-16/';const get=async path=>{const r=await fetch(base+path,{headers:{Authorization:'Bearer '+env.FORECAST_ARCHIVE_TOKEN,Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('Archive unavailable');return r.json()};const folders=await Promise.all(['forecasts','late-forecasts'].map(async folder=>(await get(folder)).filter(x=>/^\d{4}-\d{2}-\d{2}\.json$/.test(x.name)).map(x=>({folder,name:x.name}))));const latest=folders.flat().sort((a,b)=>b.name.localeCompare(a.name)||a.folder.localeCompare(b.folder))[0];if(!latest)throw Error('No forecast');const f=await get(latest.folder+'/'+latest.name);const d=JSON.parse(Buffer.from(f.content,'base64').toString('utf8'));return {dates:d.dates,predicted:d.predicted,lower:d.lower,upper:d.upper,created_at:d.created_at,status:d.status||latest.folder,runtime_drift:!!d.runtime_drift_from_frozen_pilot,late:latest.folder==='late-forecasts'}};
+ const archive=async()=>{
+   const base='https://api.github.com/repos/'+env.FORECAST_ARCHIVE_REPO+'/contents/';
+   const cyprusDate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Nicosia',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+   const today=new Date(cyprusDate(new Date())+'T00:00:00Z');
+   const addDays=(d,n)=>new Date(d.getTime()+n*86400000);
+   const iso=d=>d.toISOString().slice(0,10);
+   const monday=addDays(today,-((today.getUTCDay()+6)%7));
+   const candidates=today.getUTCDay()===0?[addDays(monday,7),monday]:[monday];
+   // Only the current or already-issued next week can be shown as a current outlook.
+   // The historical scoring reader remains separately bound to the original study.
+   for(const start of candidates){
+     const target=iso(start);
+     const expected=Array.from({length:7},(_,i)=>iso(addDays(start,i)));
+     const production=target>'2027-01-18';
+     const folders=production?['production-v3/forecasts']:['prospective-2026-11-16/forecasts','prospective-2026-11-16/late-forecasts'];
+     for(const folder of folders){
+       const r=await fetch(base+folder+'/'+target+'.json',{headers:{Authorization:'Bearer '+env.FORECAST_ARCHIVE_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(5000)});
+       if(r.status===404)continue;
+       if(!r.ok)throw Error('Archive unavailable');
+       const f=await r.json();
+       const d=JSON.parse(Buffer.from(f.content,'base64').toString('utf8'));
+       const late=folder.endsWith('/late-forecasts');
+       const issued=new Date(d.created_at);
+       if(!Array.isArray(d.dates)||d.dates.length!==7||!d.dates.every((date,i)=>date===expected[i])||
+           !Array.isArray(d.predicted)||d.predicted.length!==7||d.predicted.some(n=>!Number.isFinite(n)||n<0)||
+           !Number.isFinite(issued.getTime())||(!late&&cyprusDate(issued)>=target))throw Error('Invalid forecast provenance');
+       if(production&&(d.kind!=='production-v3'||d.excluded_from_pilot_scoring!==true))throw Error('Invalid production forecast');
+       return {dates:d.dates,predicted:d.predicted,lower:d.lower,upper:d.upper,created_at:d.created_at,status:d.status||d.kind||folder,runtime_drift:!!d.runtime_drift_from_frozen_pilot,late,production};
+     }
+   }
+   return null;
+ };
  const evaluate=async()=>{const auth=new GoogleAuth({credentials:JSON.parse(env.GA4_CREDENTIALS_JSON),scopes:['https://www.googleapis.com/auth/analytics.readonly']});const client=await auth.getClient();const base='https://api.github.com/repos/'+env.FORECAST_ARCHIVE_REPO+'/contents/prospective-2026-11-16/forecasts';const get=async p=>{const r=await fetch(base+p,{headers:{Authorization:'Bearer '+env.FORECAST_ARCHIVE_TOKEN,Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('Archive unavailable');return r.json()};const cutoff=new Date(Date.now()-72*3600000).toLocaleDateString('en-CA',{timeZone:'Asia/Nicosia'});const weeks=[];for(const file of (await get('')).filter(x=>/^\d{4}-\d{2}-\d{2}\.json$/.test(x.name))){const f=await get('/'+file.name);const d=JSON.parse(Buffer.from(f.content,'base64').toString('utf8'));if(d.kind!=='pilot'||d.excluded_from_pilot_scoring||d.dates?.length!==7||d.predicted?.length!==7||d.dates[6]>=cutoff)continue;const report=await client.request({url:'https://analyticsdata.googleapis.com/v1beta/properties/'+env.GA4_PROPERTY_ID+':runReport',method:'POST',data:{dateRanges:[{startDate:d.dates[0],endDate:d.dates[6]}],dimensions:[{name:'date'}],metrics:[{name:'sessions'}],keepEmptyRows:true}});const actualMap=new Map((report.data.rows||[]).map(r=>[r.dimensionValues[0].value,Number(r.metricValues[0].value)]));const actual=d.dates.map(x=>actualMap.get(x.replaceAll('-','')));if(actual.some(x=>!Number.isFinite(x))||d.predicted.some(x=>!Number.isFinite(x)))continue;const a=actual.reduce((x,y)=>x+y,0),p=d.predicted.reduce((x,y)=>x+y,0),absolute=actual.reduce((s,x,i)=>s+Math.abs(x-d.predicted[i]),0);weeks.push({dates:d.dates,actual,predicted:d.predicted,actualTotal:a,predictedTotal:p,absoluteError:absolute,error:a?Math.abs(p-a)/a*100:null})}const a=weeks.reduce((s,w)=>s+w.actualTotal,0),p=weeks.reduce((s,w)=>s+w.predictedTotal,0),e=weeks.reduce((s,w)=>s+w.absoluteError,0);return {weeks,aggregateError:a?Math.abs(p-a)/a*100:null,wape:a?e/a*100:null,mae:weeks.length?e/(weeks.length*7):null}};
  const adsAudit=async()=>{
    const url='https://api.github.com/repos/'+env.FORECAST_ARCHIVE_REPO+'/contents/dashboard/google-ads-october-2026.json';
